@@ -79,24 +79,52 @@ function WorkspaceShellInner({ children }: { children: React.ReactNode }) {
           </Link>
         </div>
 
-        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto" aria-label="Application sidebar">
-          {SIDEBAR_ITEMS.map(({ href, label, icon: Icon }) => {
-            const active = pathname === href;
-            return (
-              <Link
-                key={href}
-                href={href}
-                className={`min-h-[42px] flex items-center gap-3 rounded-xl px-3.5 py-2 text-sm font-medium transition-colors ${
-                  active
-                    ? "bg-blue-50 text-blue-700 font-semibold"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                }`}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                {label}
-              </Link>
-            );
-          })}
+        <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto" aria-label="Application sidebar">
+          <div className="space-y-1">
+            <p className="px-3.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Core Ledger
+            </p>
+            {SIDEBAR_ITEMS.slice(0, 4).map(({ href, label, icon: Icon }) => {
+              const active = pathname === href;
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  className={`min-h-[40px] flex items-center gap-3 rounded-xl px-3.5 py-2 text-sm font-medium transition-colors ${
+                    active
+                      ? "bg-blue-50 text-blue-700 font-semibold border border-blue-100"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  {label}
+                </Link>
+              );
+            })}
+          </div>
+
+          <div className="space-y-1">
+            <p className="px-3.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Intelligence &amp; Tools
+            </p>
+            {SIDEBAR_ITEMS.slice(4).map(({ href, label, icon: Icon }) => {
+              const active = pathname === href;
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  className={`min-h-[40px] flex items-center gap-3 rounded-xl px-3.5 py-2 text-sm font-medium transition-colors ${
+                    active
+                      ? "bg-blue-50 text-blue-700 font-semibold border border-blue-100"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  {label}
+                </Link>
+              );
+            })}
+          </div>
         </nav>
 
         <div className="p-4 border-t border-slate-200 space-y-3">
