@@ -83,6 +83,7 @@ export function useVoiceEngine(
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const timerRef = useRef<number | null>(null);
   const waveTimerRef = useRef<number | null>(null);
+  const silenceSubmitTimerRef = useRef<number | null>(null);
   const pausedRef = useRef(false);
   const manualStopRef = useRef(false);
   const erroredRef = useRef(false);
@@ -104,6 +105,10 @@ export function useVoiceEngine(
     if (waveTimerRef.current !== null) {
       window.clearInterval(waveTimerRef.current);
       waveTimerRef.current = null;
+    }
+    if (silenceSubmitTimerRef.current !== null) {
+      window.clearTimeout(silenceSubmitTimerRef.current);
+      silenceSubmitTimerRef.current = null;
     }
     setAudioLevel(0);
   }, []);
@@ -157,7 +162,7 @@ export function useVoiceEngine(
 
       const recognition = new Ctor();
       recognition.lang = language;
-      recognition.continuous = false;
+      recognition.continuous = true;
       recognition.interimResults = true;
       recognition.maxAlternatives = 1;
       recognitionRef.current = recognition;
@@ -210,6 +215,20 @@ export function useVoiceEngine(
           confidenceRef.current = latestConf;
           setConfidence(latestConf);
         }
+
+        // Auto-finalize 2.2s after the last recognized speech activity
+        if (silenceSubmitTimerRef.current !== null) {
+          window.clearTimeout(silenceSubmitTimerRef.current);
+        }
+        if (finalRef.current.trim() || interimRef.current.trim()) {
+          silenceSubmitTimerRef.current = window.setTimeout(() => {
+            try {
+              recognitionRef.current?.stop();
+            } catch {
+              // ignore
+            }
+          }, 2200);
+        }
       };
 
       recognition.onerror = (event) => {
@@ -235,7 +254,7 @@ export function useVoiceEngine(
           );
         } else if (event.error === "no-speech") {
           setErrorMessage(
-            "No speech was detected. Tap the microphone and speak clearly near your mic."
+            "No speech was detected by your browser. Check that your Windows/browser microphone is unmuted (or select Chrome), or type your command in the box above."
           );
         } else if (event.error === "aborted") {
           if (manualStopRef.current || pausedRef.current) {
