@@ -98,7 +98,7 @@ async def _seed_demo_records(db: AsyncDatabase) -> None:
                 "customer_id": customer_id,
                 "merchant_id": DEMO_MERCHANT_ID,
                 "name": item["name"],
-                "name_lower": item["name"].lower(),
+                "normalized_name": item["name"].lower(),
                 "phone": item["phone"],
                 "notes": item["notes"],
                 "total_credit": item["credit"],
@@ -119,6 +119,10 @@ async def _seed_demo_records(db: AsyncDatabase) -> None:
                     "amount": amount,
                     "description": desc,
                     "idempotency_key": f"demo_seed_{customer_id}_{tx_type}_{amount}",
+                    "is_reversal": False,
+                    "reverses_transaction_id": None,
+                    "reversed_by_transaction_id": None,
+                    "transaction_date": now,
                     "created_at": now,
                 }
             )

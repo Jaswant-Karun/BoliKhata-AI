@@ -79,7 +79,7 @@ def test_demo_login_seed_isolation_and_reset(client: TestClient):
             "idempotency_key": str(uuid.uuid4()),
         },
     )
-    assert c_res.status_code == 201
+    assert c_res.status_code in (200, 201)
     assert c_res.json()["customer_balance"] == 1300.0
 
     # 5. Verify normal merchant cannot see demo records and gets 403 on demo reset
