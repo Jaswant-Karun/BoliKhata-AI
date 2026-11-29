@@ -41,6 +41,16 @@ async function parseError(res: Response, fallback: string): Promise<string> {
   return fallback;
 }
 
+async function safeFetch(url: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch {
+    throw new Error(
+      `Unable to reach the BoliKhata AI backend (${API_BASE_URL}). If on Vercel, verify NEXT_PUBLIC_API_BASE_URL is set and redeployed, and Render is awake.`
+    );
+  }
+}
+
 export async function authFetch(
   path: string,
   options: RequestInit = {}
@@ -54,10 +64,10 @@ export async function authFetch(
     headers.set("Authorization", `Bearer ${access}`);
   }
 
-  let res = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
+  let res = await safeFetch(`${API_BASE_URL}${path}`, { ...options, headers });
 
   if (res.status === 401 && refresh) {
-    const refreshRes = await fetch(`${API_BASE_URL}/api/auth/refresh`, {
+    const refreshRes = await safeFetch(`${API_BASE_URL}/api/auth/refresh`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ refresh_token: refresh }),
@@ -82,7 +92,7 @@ export async function registerMerchant(payload: {
   business_name?: string;
   preferred_language?: LanguageCode;
 }): Promise<AuthTokenResponse> {
-  const res = await fetch(`${API_BASE_URL}/api/auth/register`, {
+  const res = await safeFetch(`${API_BASE_URL}/api/auth/register`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -96,7 +106,7 @@ export async function registerMerchant(payload: {
 }
 
 export async function loginDemoMerchant(): Promise<AuthTokenResponse> {
-  const res = await fetch(`${API_BASE_URL}/api/auth/demo`, {
+  const res = await safeFetch(`${API_BASE_URL}/api/auth/demo`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
   });
@@ -122,7 +132,7 @@ export async function loginMerchant(payload: {
   email: string;
   password: string;
 }): Promise<AuthTokenResponse> {
-  const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
+  const res = await safeFetch(`${API_BASE_URL}/api/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
