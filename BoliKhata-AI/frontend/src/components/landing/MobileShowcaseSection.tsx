@@ -29,13 +29,13 @@ export function MobileShowcaseSection() {
   const [activeScreen, setActiveScreen] = useState<ScreenKey>("home");
 
   return (
-    <section className="bg-white py-16 sm:py-24">
+    <section id="mobile-showcase" className="bg-white py-16 sm:py-24">
       <div className="mx-auto max-w-7xl px-4 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
         {/* Left Copy & PWA Details (No fake Play Store / App Store badges) */}
         <div className="lg:col-span-6 space-y-6">
-          <Badge variant="cyan">Mobile Application Showcase</Badge>
+          <Badge variant="cyan">Mobile Experience</Badge>
           <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-[#0B1F3A]">
-            Your Business. Always Within Reach.
+            Your Business. In Your Pocket.
           </h2>
           <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
             Built mobile-first for shopkeepers on Android smartphones. Switch

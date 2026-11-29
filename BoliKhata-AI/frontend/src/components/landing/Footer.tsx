@@ -1,20 +1,21 @@
 import Link from "next/link";
-import { ArrowRight, Mic } from "lucide-react";
+import { Mic } from "lucide-react";
 import { BrandLogo } from "@/components/ui";
+import { DemoAccessButton } from "@/components/DemoAccessButton";
 
 export function Footer() {
   return (
     <footer className="bg-white border-t border-slate-200">
-      {/* STEP 19 — FINAL CONVERSION SECTION */}
-      <div className="bg-gradient-to-r from-[#0B1F3A] via-[#0F2A4D] to-[#1D4ED8] text-white">
+      {/* SECTION 16 — FINAL CONVERSION SECTION */}
+      <div className="bg-gradient-to-r from-[#071329] via-[#0B1F3A] to-[#1D4ED8] text-white">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:py-20 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
           <div className="space-y-3 max-w-2xl">
             <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
-              Spend Less Time Writing. Spend More Time Growing.
+              Make Every Transaction Easier.
             </h2>
             <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
-              Bring your customer ledger, credit records and repayments together
-              with a voice-first business companion.
+              Bring your business records, customer credit and repayments into
+              one simple voice-first workspace.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto shrink-0">
@@ -25,68 +26,69 @@ export function Footer() {
               <Mic className="h-4 w-4 text-blue-600 shrink-0" />
               <span>Start for Free</span>
             </Link>
-            <Link
-              href="/#features"
-              className="inline-flex w-full sm:w-auto min-h-[48px] items-center justify-center gap-2 rounded-full border-2 border-white/60 bg-slate-900/40 px-7 py-3 text-base font-semibold text-white transition-colors hover:bg-white/15"
-            >
-              <span>Explore BoliKhata AI</span>
-              <ArrowRight className="h-4 w-4 shrink-0" />
-            </Link>
+            <DemoAccessButton
+              label="Explore Live Demo"
+              variant="outline"
+              size="lg"
+              className="w-full sm:w-auto min-h-[48px] rounded-full px-7 border-white/60 bg-slate-900/40 text-white hover:bg-white/15"
+            />
           </div>
         </div>
       </div>
 
-      {/* STEP 20 — FOOTER */}
-      <div className="bg-slate-50 py-12">
+      {/* SECTION 17 — PROFESSIONAL FOOTER */}
+      <div className="bg-[#060E20] text-slate-300 py-12">
         <div className="mx-auto max-w-7xl px-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           <div className="space-y-3">
-            <BrandLogo showTagline />
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Voice-first credit and repayment ledger built for India&apos;s
-              small merchants.
+            <div className="inline-block rounded-xl bg-white px-3 py-1.5">
+              <BrandLogo />
+            </div>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Voice-first credit, repayment, and TrustLoop receipt ledger for
+              India&apos;s small merchants.
             </p>
           </div>
 
           <div className="space-y-2.5">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#0B1F3A]">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-white">
               Product
             </h3>
-            <ul className="space-y-2 text-xs text-slate-600">
-              <li><Link href="/#product" className="hover:text-blue-600">Product</Link></li>
-              <li><Link href="/#features" className="hover:text-blue-600">Features</Link></li>
-              <li><Link href="/#how-it-works" className="hover:text-blue-600">How It Works</Link></li>
-              <li><Link href="/#languages" className="hover:text-blue-600">Languages</Link></li>
-              <li><Link href="/#faq" className="hover:text-blue-600">FAQ</Link></li>
+            <ul className="space-y-2 text-xs text-slate-400">
+              <li><Link href="/#product" className="hover:text-cyan-300">Home</Link></li>
+              <li><Link href="/#features" className="hover:text-cyan-300">Features</Link></li>
+              <li><Link href="/#how-it-works" className="hover:text-cyan-300">How It Works</Link></li>
+              <li><Link href="/#trustloop" className="hover:text-cyan-300">TrustLoop</Link></li>
+              <li><Link href="/#faq" className="hover:text-cyan-300">FAQ</Link></li>
             </ul>
           </div>
 
           <div className="space-y-2.5">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#0B1F3A]">
-              Account &amp; Workspace
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-white">
+              Workspace
             </h3>
-            <ul className="space-y-2 text-xs text-slate-600">
-              <li><Link href="/auth" className="hover:text-blue-600">Login</Link></li>
-              <li><Link href="/auth?mode=register" className="hover:text-blue-600">Registration</Link></li>
-              <li><Link href="/app" className="hover:text-blue-600">Voice Workspace</Link></li>
-              <li><Link href="/app/customers" className="hover:text-blue-600">Customer Ledger</Link></li>
+            <ul className="space-y-2 text-xs text-slate-400">
+              <li><Link href="/auth" className="hover:text-cyan-300">Login</Link></li>
+              <li><Link href="/auth?mode=register" className="hover:text-cyan-300">Start for Free</Link></li>
+              <li><Link href="/app" className="hover:text-cyan-300">Merchant Workspace</Link></li>
+              <li><Link href="/app/trustloop" className="hover:text-cyan-300">TrustLoop Console</Link></li>
             </ul>
           </div>
 
           <div className="space-y-2.5">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#0B1F3A]">
-              Legal &amp; Info
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-white">
+              Legal &amp; Attribution
             </h3>
-            <ul className="space-y-2 text-xs text-slate-600">
-              <li><Link href="/privacy" className="hover:text-blue-600">Privacy Policy</Link></li>
-              <li><Link href="/terms" className="hover:text-blue-600">Terms of Service</Link></li>
-              <li><Link href="/about" className="hover:text-blue-600">About</Link></li>
+            <ul className="space-y-2 text-xs text-slate-400">
+              <li><Link href="/privacy" className="hover:text-cyan-300">Privacy</Link></li>
+              <li><Link href="/terms" className="hover:text-cyan-300">Terms</Link></li>
+              <li><Link href="/about" className="hover:text-cyan-300">About</Link></li>
             </ul>
           </div>
         </div>
 
-        <div className="mx-auto max-w-7xl px-4 mt-10 pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-          <span>BoliKhata AI — Voice-First Business Ledger</span>
-          <span>Your Business Ledger. Just by Speaking.</span>
+        <div className="mx-auto max-w-7xl px-4 mt-10 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+          <span>BoliKhata AI — Your Business Ledger. Just by Speaking.</span>
+          <span>Created by Jaswant</span>
         </div>
       </div>
     </footer>

@@ -4,58 +4,40 @@ import {
   UserCheck,
   FileText,
   KeyRound,
-  Server,
   CopyCheck,
-  GlobeLock,
-  CheckCircle2,
 } from "lucide-react";
 import { Badge } from "@/components/ui";
 
 const SECURITY_CONTROLS = [
   {
-    icon: KeyRound,
-    title: "Secure Authentication",
-    description: "JWT access & refresh tokens protect every merchant session.",
-  },
-  {
     icon: UserCheck,
-    title: "Merchant-Specific Data Access",
-    description: "Every MongoDB query is strictly scoped to the signed-in merchant.",
+    title: "Private Merchant Workspaces",
+    description: "Every shopkeeper signs in to an isolated workspace with their own ledger.",
   },
   {
     icon: Lock,
-    title: "Password Hashing",
-    description: "Merchant passwords are hashed before storage — never stored in plain text.",
-  },
-  {
-    icon: Server,
-    title: "Protected Backend APIs",
-    description: "All ledger, customer, report, and voice endpoints enforce auth dependencies.",
+    title: "Customer Data Separation",
+    description: "Customers and transactions are strictly separated by merchant account.",
   },
   {
     icon: ShieldCheck,
-    title: "Server-Side Validation",
-    description: "FastAPI validates positive amounts and prevents invalid overpayment balances.",
-  },
-  {
-    icon: CheckCircle2,
-    title: "Transaction Confirmation",
-    description: "Spoken entries are previewed and never saved without explicit approval.",
-  },
-  {
-    icon: CopyCheck,
-    title: "Duplicate Protection",
-    description: "Idempotency / duplicate safeguards protect against accidental double-saves.",
+    title: "Explicit Transaction Confirmation",
+    description: "Voice commands are always previewed and never saved until you confirm.",
   },
   {
     icon: FileText,
-    title: "Audit Records",
-    description: "Financial actions are recorded in an audit log collection in MongoDB.",
+    title: "Financial Record History",
+    description: "Transactions are preserved with audit trails instead of silent edits.",
   },
   {
-    icon: GlobeLock,
-    title: "Secure Communication",
-    description: "Configured for HTTPS and explicit CORS origins in production deployments.",
+    icon: KeyRound,
+    title: "Secure Access Controls",
+    description: "Protected routes require authenticated sessions and hashed passwords.",
+  },
+  {
+    icon: CopyCheck,
+    title: "Receipt Privacy",
+    description: "Public receipt links use random tokens and never expose other customer records.",
   },
 ];
 
@@ -72,8 +54,8 @@ export function SecuritySection() {
             Your Business Records Deserve Protection.
           </h2>
           <p className="text-sm sm:text-base text-slate-600">
-            Implemented safeguards keep every shopkeeper&apos;s ledger private,
-            validated on the server, and confirmed before saving.
+            Practical safeguards built directly into the ledger, voice
+            workflow, and TrustLoop receipt system.
           </p>
         </div>
 
