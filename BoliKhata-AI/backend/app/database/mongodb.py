@@ -3,7 +3,7 @@ import logging
 
 from pymongo import ASCENDING, DESCENDING, AsyncMongoClient
 from pymongo.asynchronous.database import AsyncDatabase
-from pymongo.errors import CollectionInvalid, PyMongoError
+from pymongo.errors import CollectionInvalid, OperationFailure, PyMongoError
 
 from app.core.config import settings
 
@@ -177,14 +177,22 @@ async def ensure_collections_and_indexes(db: AsyncDatabase | None = None) -> Non
             except CollectionInvalid:
                 pass
         else:
-            await target.command(
-                {
-                    "collMod": name,
-                    "validator": validator,
-                    "validationLevel": "strict",
-                    "validationAction": "error",
-                }
-            )
+            try:
+                await target.command(
+                    {
+                        "collMod": name,
+                        "validator": validator,
+                        "validationLevel": "strict",
+                        "validationAction": "error",
+                    }
+                )
+            except OperationFailure as exc:
+                # Atlas readWrite users cannot run collMod on existing collections; skip gracefully.
+                logger.warning(
+                    "Skipping collMod validator sync for %s (%s)",
+                    name,
+                    getattr(exc, "code", "OperationFailure"),
+                )
 
     # Users & Sessions
     await target.users.create_index([("email", ASCENDING)], unique=True)
