@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Mic, Users, BarChart3, Settings, Palette } from "lucide-react";
-import { BrandLogo } from "@/components/ui";
+import { Mic, Users, BarChart3, Settings, LogOut } from "lucide-react";
+import { BrandLogo, Button } from "@/components/ui";
+import { AuthGuard } from "@/components/AuthGuard";
+import { useAuth } from "@/hooks/useAuth";
 
 const NAV_ITEMS = [
   { href: "/workspace", label: "Voice", icon: Mic },
@@ -12,14 +14,15 @@ const NAV_ITEMS = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+function AppShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const { user, logout } = useAuth();
 
   return (
     <div className="min-h-screen bg-slate-50/70 flex flex-col">
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-          <Link href="/" className="rounded-xl focus-visible:outline-offset-4">
+          <Link href="/workspace" className="rounded-xl">
             <BrandLogo showTagline />
           </Link>
 
@@ -41,18 +44,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </Link>
               );
             })}
-            <Link
-              href="/design-system"
-              className={`min-h-[40px] flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium transition-colors ${
-                pathname === "/design-system"
-                  ? "bg-cyan-50 text-cyan-800"
-                  : "text-slate-500 hover:bg-slate-100 hover:text-slate-800"
-              }`}
-            >
-              <Palette className="h-3.5 w-3.5" />
-              UI Kit
-            </Link>
           </nav>
+
+          <div className="flex items-center gap-2">
+            {user?.business_name && (
+              <span className="hidden md:inline text-xs font-medium text-slate-600">
+                {user.business_name}
+              </span>
+            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={logout}
+              leftIcon={<LogOut className="h-4 w-4" />}
+              aria-label="Logout"
+            >
+              <span className="hidden sm:inline">Logout</span>
+            </Button>
+          </div>
         </div>
       </header>
 
@@ -83,5 +92,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </nav>
     </div>
+  );
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  return (
+    <AuthGuard requireOnboarding>
+      <AppShellInner>{children}</AppShellInner>
+    </AuthGuard>
   );
 }

@@ -3,31 +3,71 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, Lock, Phone, Store } from "lucide-react";
-import { BrandLogo, Button, Card, CardContent, Input, Badge } from "@/components/ui";
+import { ArrowRight, Lock, Mail, User } from "lucide-react";
+import {
+  BrandLogo,
+  Button,
+  Card,
+  CardContent,
+  Input,
+  Badge,
+  useToast,
+} from "@/components/ui";
+import { loginMerchant, registerMerchant } from "@/services/auth";
 
 function AuthForm() {
   const router = useRouter();
+  const { showToast } = useToast();
   const searchParams = useSearchParams();
   const initialMode = searchParams.get("mode") === "register" ? "register" : "login";
 
   const [mode, setMode] = useState<"login" | "register">(initialMode);
-  const [phone, setPhone] = useState("");
-  const [shopName, setShopName] = useState("");
-  const [pin, setPin] = useState("");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!phone.trim()) {
-      setError("Please enter your mobile number.");
+    setError(null);
+
+    if (mode === "register" && name.trim().length < 2) {
+      setError("Please enter your full name (at least 2 characters).");
       return;
     }
-    setError(null);
-    if (mode === "register") {
-      router.push("/onboarding");
-    } else {
-      router.push("/workspace");
+    if (!email.trim()) {
+      setError("Please enter your email address.");
+      return;
+    }
+    if (password.length < 8 && mode === "register") {
+      setError("Password must be at least 8 characters.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      if (mode === "register") {
+        await registerMerchant({ name: name.trim(), email: email.trim(), password });
+        showToast({
+          variant: "success",
+          title: "Account Created",
+          description: "Complete your shop profile to start.",
+        });
+        router.push("/onboarding");
+      } else {
+        const data = await loginMerchant({ email: email.trim(), password });
+        showToast({
+          variant: "success",
+          title: "Welcome Back",
+          description: `Signed in as ${data.user.name}.`,
+        });
+        router.push(data.user.onboarding_completed ? "/workspace" : "/onboarding");
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Authentication failed.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -36,7 +76,9 @@ function AuthForm() {
       <CardContent className="p-0 space-y-6">
         <div className="space-y-2 text-center">
           <div className="flex justify-center">
-            <BrandLogo />
+            <Link href="/">
+              <BrandLogo />
+            </Link>
           </div>
           <Badge variant="cyan">
             {mode === "register" ? "Create Merchant Account" : "Merchant Sign In"}
@@ -49,44 +91,55 @@ function AuthForm() {
           </p>
         </div>
 
+        {error && (
+          <div
+            role="alert"
+            className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700"
+          >
+            {error}
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="space-y-4">
           {mode === "register" && (
             <Input
-              label="Shop / Business Name"
-              placeholder="e.g. Sri Murugan Kirana"
-              value={shopName}
-              onChange={(e) => setShopName(e.target.value)}
-              leftIcon={<Store className="h-4 w-4" />}
+              label="Merchant Name"
+              placeholder="e.g. Karthik Sundaram"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              leftIcon={<User className="h-4 w-4" />}
+              required
             />
           )}
 
           <Input
-            label="Mobile Number"
-            type="tel"
-            placeholder="e.g. 98765 43210"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            leftIcon={<Phone className="h-4 w-4" />}
-            error={error ?? undefined}
+            label="Email Address"
+            type="email"
+            placeholder="e.g. karthik@kirana.in"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            leftIcon={<Mail className="h-4 w-4" />}
+            required
           />
 
           <Input
-            label="4-Digit PIN"
+            label="Password"
             type="password"
-            maxLength={4}
-            placeholder="••••"
-            value={pin}
-            onChange={(e) => setPin(e.target.value)}
+            placeholder={mode === "register" ? "Minimum 8 characters" : "Enter your password"}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
             leftIcon={<Lock className="h-4 w-4" />}
+            required
           />
 
           <Button
             type="submit"
             size="lg"
+            loading={loading}
             className="w-full"
             rightIcon={<ArrowRight className="h-4 w-4" />}
           >
-            {mode === "register" ? "Continue to Onboarding" : "Open Voice Workspace"}
+            {mode === "register" ? "Create Account" : "Sign In"}
           </Button>
         </form>
 
@@ -95,14 +148,17 @@ function AuthForm() {
             {mode === "register" ? "Already have an account?" : "New to BoliKhata AI?"}{" "}
             <button
               type="button"
-              onClick={() => setMode(mode === "register" ? "login" : "register")}
+              onClick={() => {
+                setError(null);
+                setMode(mode === "register" ? "login" : "register");
+              }}
               className="font-semibold text-blue-600 hover:underline"
             >
               {mode === "register" ? "Login" : "Start for Free"}
             </button>
           </p>
-          <Link href="/workspace" className="block text-slate-500 hover:text-slate-800">
-            Continue directly to Demo Workspace &rarr;
+          <Link href="/" className="block text-slate-500 hover:text-slate-800">
+            &larr; Back to Home
           </Link>
         </div>
       </CardContent>
