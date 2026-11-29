@@ -27,7 +27,7 @@ services:
       APP_ENV: "development"
       MONGODB_URI: "mongodb://mongo:27017/bolikhata_ai"
       MONGODB_DB_NAME: "bolikhata_ai"
-      CORS_ORIGINS: "http://localhost:${FRONTEND_HOST_PORT:-3000}"
+      CORS_ORIGINS: "http://localhost:${FRONTEND_HOST_PORT:-3001}"
     depends_on:
       mongo:
         condition: service_healthy
@@ -46,7 +46,7 @@ services:
         NEXT_PUBLIC_API_URL: "http://localhost:${BACKEND_HOST_PORT:-8001}"
     restart: unless-stopped
     ports:
-      - "${FRONTEND_HOST_PORT:-3000}:3000"
+      - "${FRONTEND_HOST_PORT:-3001}:3000"
     environment:
       NEXT_PUBLIC_API_URL: "http://localhost:${BACKEND_HOST_PORT:-8001}"
     depends_on:
