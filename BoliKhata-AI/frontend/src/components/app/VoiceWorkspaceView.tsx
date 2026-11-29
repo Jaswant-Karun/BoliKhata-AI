@@ -37,6 +37,7 @@ import { useVoiceEngine } from "@/hooks/useVoiceEngine";
 import { SUPPORTED_LANGUAGES } from "@/lib/languages";
 import {
   confirmTransaction,
+  createCustomer,
   previewTransaction,
   type TransactionPreviewResponse,
 } from "@/services/api";
@@ -106,7 +107,8 @@ export function VoiceWorkspaceView({
   const [idempotencyKey, setIdempotencyKey] = useState("");
   const [flowError, setFlowError] = useState<string | null>(null);
 
-  // Correction mode state
+  // Correction & New Customer state
+  const [awaitingCreateCustomer, setAwaitingCreateCustomer] = useState(false);
   const [editingPreview, setEditingPreview] = useState(false);
   const [editCustomerName, setEditCustomerName] = useState("");
   const [editAmount, setEditAmount] = useState("");
@@ -213,7 +215,15 @@ export function VoiceWorkspaceView({
             ? crypto.randomUUID()
             : `voice-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
         );
-        speakSafely(prevData.confirmation_prompt);
+        if (prevData.will_create_customer) {
+          setAwaitingCreateCustomer(true);
+          speakSafely(
+            `${prevData.customer_name} is not in your ledger yet. Should I create customer ${prevData.customer_name}?`
+          );
+        } else {
+          setAwaitingCreateCustomer(false);
+          speakSafely(prevData.confirmation_prompt);
+        }
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Could not process command.";
@@ -318,10 +328,36 @@ export function VoiceWorkspaceView({
     }
   };
 
+  const handleCreateCustomerAndPreview = async () => {
+    if (!preview) return;
+    setInterpreting(true);
+    setFlowError(null);
+    try {
+      const created = await createCustomer({ name: preview.customer_name });
+      const refreshedPreview = await previewTransaction({
+        customer_id: created.customer_id,
+        customer_name: created.name,
+        transaction_type: preview.transaction_type,
+        amount: preview.amount,
+        description: `Voice: "${voice.combinedTranscript || typedInput || created.name}"`,
+      });
+      setPreview(refreshedPreview);
+      setAwaitingCreateCustomer(false);
+      speakSafely(refreshedPreview.confirmation_prompt);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Could not create customer.";
+      setFlowError(msg);
+      speakSafely(msg);
+    } finally {
+      setInterpreting(false);
+    }
+  };
+
   const handleCancelPreview = () => {
     const cancelMsg = "Transaction cancelled. Nothing was saved.";
     setPreview(null);
     setInterpreted(null);
+    setAwaitingCreateCustomer(false);
     setEditingPreview(false);
     speakSafely(cancelMsg);
     setHistory((prev) => [
@@ -567,8 +603,33 @@ export function VoiceWorkspaceView({
         </div>
       )}
 
+      {/* New Customer Confirmation Prompt (STEP 9) */}
+      {preview && awaitingCreateCustomer && (
+        <Card className="border-amber-300 bg-amber-50/60 shadow-[var(--bk-shadow-md)]">
+          <CardContent className="p-5 space-y-4">
+            <h2 className="text-base font-semibold text-slate-900">
+              Create New Customer &ldquo;{preview.customer_name}&rdquo;?
+            </h2>
+            <p className="text-sm text-slate-700">
+              {preview.customer_name} does not exist in your ledger yet. Create{" "}
+              <span className="font-semibold">{preview.customer_name}</span> and
+              preview the ₹{preview.amount.toLocaleString("en-IN")}{" "}
+              {preview.transaction_type.toLowerCase()}?
+            </p>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={handleCancelPreview} disabled={interpreting}>
+                Cancel
+              </Button>
+              <Button onClick={handleCreateCustomerAndPreview} loading={interpreting}>
+                Create {preview.customer_name} &amp; Preview
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Server-Validated Transaction Confirmation & Correction Card */}
-      {preview && (
+      {preview && !awaitingCreateCustomer && (
         <Card className="border-blue-300 bg-blue-50/50 shadow-[var(--bk-shadow-md)]">
           <CardContent className="p-5 space-y-4">
             <div className="flex items-center justify-between">
