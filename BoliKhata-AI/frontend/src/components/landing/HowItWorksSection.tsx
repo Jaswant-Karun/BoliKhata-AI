@@ -1,3 +1,6 @@
+"use client";
+
+import { motion } from "framer-motion";
 import {
   Mic,
   BrainCircuit,
@@ -5,52 +8,69 @@ import {
   CheckSquare,
   ShieldCheck,
   TrendingUp,
-  ArrowRight,
+  CheckCircle2,
 } from "lucide-react";
-import { Badge } from "@/components/ui";
 
 const STEPS = [
   {
-    num: "01",
+    num: "STEP 01",
     title: "Speak or Type",
     icon: Mic,
-    tone: "bg-blue-50 text-blue-600 border-blue-200",
-    desc: "Speak naturally in your preferred language or type a quick command.",
+    iconBg: "bg-blue-50 text-blue-600",
+    tag: "Voice Input",
+    tagTone: "bg-blue-50 text-blue-700",
+    desc: "Speak naturally in your language or type a command.",
+    active: false,
   },
   {
-    num: "02",
+    num: "STEP 02",
     title: "Understand",
     icon: BrainCircuit,
-    tone: "bg-cyan-50 text-cyan-700 border-cyan-200",
-    desc: "Extracts the customer name, transaction type, and rupee amount.",
+    iconBg: "bg-indigo-50 text-indigo-600",
+    tag: "Intent Parse",
+    tagTone: "bg-indigo-50 text-indigo-700",
+    desc: "Extracts customer name, credit/repayment type, and amount.",
+    active: false,
   },
   {
-    num: "03",
-    title: "Review",
+    num: "STEP 03",
+    title: "Review Preview",
     icon: Eye,
-    tone: "bg-indigo-50 text-indigo-600 border-indigo-200",
-    desc: "Checks current balance and shows the projected balance preview.",
+    iconBg: "bg-blue-600 text-white",
+    tag: "Live Balance Check",
+    tagTone: "bg-blue-50 text-blue-700",
+    desc: "Checks current balance & duplicate alerts before saving.",
+    active: true,
   },
   {
-    num: "04",
+    num: "STEP 04",
     title: "Confirm",
     icon: CheckSquare,
-    tone: "bg-amber-50 text-amber-600 border-amber-200",
-    desc: "Nothing is saved until you explicitly approve the transaction.",
+    iconBg: "bg-violet-50 text-violet-600",
+    tag: "Merchant Approval",
+    tagTone: "bg-violet-50 text-violet-700",
+    desc: "Nothing is saved until you tap Confirm & Save.",
+    active: false,
   },
   {
-    num: "05",
-    title: "Save",
+    num: "STEP 05",
+    title: "Save & Receipt",
     icon: ShieldCheck,
-    tone: "bg-emerald-50 text-emerald-600 border-emerald-200",
-    desc: "Records the entry securely and generates a TrustLoop receipt.",
+    iconBg: "bg-cyan-50 text-cyan-700",
+    tag: "TrustLoop Ready",
+    tagTone: "bg-cyan-50 text-cyan-800",
+    desc: "Updates ledger balance and creates a QR digital receipt.",
+    active: false,
   },
   {
-    num: "06",
-    title: "Track",
+    num: "STEP 06",
+    title: "Track & Pulse",
     icon: TrendingUp,
-    tone: "bg-violet-50 text-violet-600 border-violet-200",
-    desc: "Follow balances, acknowledgements, and daily business summaries.",
+    iconBg: "bg-emerald-50 text-emerald-700",
+    tag: "Live Insights",
+    tagTone: "bg-emerald-50 text-emerald-800",
+    desc: "Follow acknowledgements, repayments, and daily totals.",
+    active: false,
   },
 ];
 
@@ -58,41 +78,79 @@ export function HowItWorksSection() {
   return (
     <section
       id="how-it-works"
-      className="bg-slate-50/80 border-y border-slate-200/80 py-16 sm:py-24"
+      className="bg-slate-50/70 border-y border-slate-200/80 py-16 sm:py-24"
     >
       <div className="mx-auto max-w-7xl px-4 space-y-12">
-        <div className="text-center max-w-2xl mx-auto space-y-2.5">
-          <Badge variant="cyan">How It Works</Badge>
-          <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-[#0B1F3A]">
-            From Spoken Words to Verified Records
+        <div className="text-center max-w-3xl mx-auto space-y-3">
+          <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#0B1F3A] uppercase">
+            Voice Makes It Effortless.
+            <br />
+            <span className="text-blue-600">Confirmation Keeps It Safe.</span>
           </h2>
           <p className="text-sm sm:text-base text-slate-600">
-            Six clear steps keep checkout fast while preventing accidental entries.
+            BoliKhata AI connects spoken commands, customer balances, digital
+            receipts, and daily insights in six clear steps.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
-          {STEPS.map(({ num, title, icon: Icon, tone, desc }, idx) => (
-            <div key={num} className="relative flex items-stretch">
-              <div className="w-full rounded-2xl border border-slate-200 bg-white p-5 shadow-xs hover:-translate-y-1 hover:shadow-md transition-all flex flex-col items-center text-center space-y-3">
-                <span className="font-mono text-[11px] font-bold text-blue-600">
-                  {num}
-                </span>
+        {/* 6-Card Horizontal Pipeline with Active Center Glow */}
+        <div className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 items-stretch">
+          <div
+            aria-hidden="true"
+            className="hidden lg:block absolute top-1/2 left-8 right-8 h-0.5 bg-gradient-to-r from-blue-200 via-blue-500 to-emerald-300 -translate-y-1/2 z-0"
+          />
+
+          {STEPS.map(({ num, title, icon: Icon, iconBg, tag, tagTone, desc, active }, idx) => (
+            <motion.div
+              key={num}
+              initial={{ opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.35, delay: idx * 0.05 }}
+              className={`relative z-10 rounded-2xl bg-white p-5 flex flex-col items-center text-center justify-between gap-4 transition-all hover:-translate-y-1 ${
+                active
+                  ? "border-2 border-blue-500 shadow-[0_12px_35px_-8px_rgba(37,99,235,0.28)]"
+                  : "border border-slate-200 shadow-xs hover:shadow-md"
+              }`}
+            >
+              <div className="space-y-3 flex flex-col items-center">
                 <div
-                  className={`flex h-12 w-12 items-center justify-center rounded-2xl border ${tone}`}
+                  className={`flex h-11 w-11 items-center justify-center rounded-xl ${iconBg}`}
                 >
                   <Icon className="h-5 w-5" />
                 </div>
-                <h3 className="text-sm font-bold text-[#0B1F3A]">{title}</h3>
+                <span className="font-mono text-[10px] font-bold tracking-wider text-slate-500">
+                  {num}
+                </span>
+                <h3 className="text-sm font-bold text-[#0B1F3A] leading-snug">
+                  {title}
+                </h3>
                 <p className="text-xs text-slate-600 leading-relaxed">{desc}</p>
               </div>
-              {idx < STEPS.length - 1 && (
-                <ArrowRight
-                  aria-hidden="true"
-                  className="hidden lg:block h-4 w-4 text-slate-400 shrink-0 self-center -mx-1.5 z-10"
-                />
-              )}
-            </div>
+
+              <span
+                className={`inline-block rounded-full px-3 py-1 text-[10px] font-bold ${tagTone}`}
+              >
+                {tag}
+              </span>
+            </motion.div>
+          ))}
+        </div>
+
+        {/* Bottom 3 Trust Pills */}
+        <div className="flex flex-wrap justify-center gap-3 pt-2">
+          {[
+            "Zero Typing Required",
+            "Complete Transaction Audit Trail",
+            "Merchant-Isolated Records",
+          ].map((pill) => (
+            <span
+              key={pill}
+              className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[#0B1F3A] shadow-xs"
+            >
+              <CheckCircle2 className="h-4 w-4 text-blue-600" />
+              {pill}
+            </span>
           ))}
         </div>
       </div>
