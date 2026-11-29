@@ -278,7 +278,6 @@ export default function DesignSystemPage() {
         description="Add ₹500 credit to Ravi?"
         confirmLabel="Confirm & Save"
       />
-      </div>
     </PublicShell>
   );
 }
