@@ -1,32 +1,46 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Navbar } from "@/components/landing/Navbar";
-import { Footer } from "@/components/landing/Footer";
-import { Card, CardContent, Button } from "@/components/ui";
+import { PublicShell } from "@/components/landing/PublicShell";
+import { Card, CardContent, Button, Badge } from "@/components/ui";
+
+export const metadata: Metadata = {
+  title: "Terms of Service",
+  description:
+    "Terms of use for the BoliKhata AI Round 2 hackathon prototype.",
+};
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-white">
-      <Navbar />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12 space-y-6">
-        <h1 className="text-3xl font-bold text-slate-900">Terms of Service</h1>
+    <PublicShell>
+      <section className="mx-auto w-full max-w-3xl px-4 py-12 space-y-6">
+        <div className="space-y-2">
+          <Badge variant="default">Prototype Terms</Badge>
+          <h1 className="text-3xl font-bold text-slate-900">Terms of Service</h1>
+        </div>
         <Card>
           <CardContent className="p-6 space-y-4 text-sm text-slate-600 leading-relaxed">
             <p>
-              BoliKhata AI is provided as a hackathon prototype for voice-first
-              merchant credit and repayment tracking.
+              <strong className="text-slate-900">Prototype Use Only:</strong>{" "}
+              BoliKhata AI is provided as-is for demonstration and evaluation
+              purposes during Scalar Hackathon Round 2.
             </p>
             <p>
-              Merchants are responsible for reviewing and confirming the
-              displayed customer name, transaction type, and amount before
-              saving any transaction to the ledger.
+              <strong className="text-slate-900">Merchant Verification:</strong>{" "}
+              While the backend validates amounts and prevents over-repayment,
+              you are responsible for reviewing the displayed customer name,
+              transaction type, and amount before confirming any entry.
+            </p>
+            <p>
+              <strong className="text-slate-900">No Warranty:</strong>{" "}
+              Speech recognition accuracy depends on browser support, ambient
+              noise, and selected language availability.
             </p>
           </CardContent>
         </Card>
         <Link href="/">
           <Button variant="outline">Back to Home</Button>
         </Link>
-      </main>
-      <Footer />
-    </div>
+      </section>
+    </PublicShell>
   );
 }
