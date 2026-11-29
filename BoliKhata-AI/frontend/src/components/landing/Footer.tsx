@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Mic } from "lucide-react";
-import { BrandLogo, Button } from "@/components/ui";
+import { BrandLogo } from "@/components/ui";
 
 export function Footer() {
   return (
@@ -18,24 +18,19 @@ export function Footer() {
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto shrink-0">
-            <Link href="/auth?mode=register" className="w-full sm:w-auto">
-              <Button
-                size="lg"
-                className="w-full sm:w-auto min-h-[48px] rounded-full px-7 bg-white text-[#0B1F3A] hover:bg-slate-100 font-bold"
-                leftIcon={<Mic className="h-4 w-4 text-blue-600" />}
-              >
-                Start for Free
-              </Button>
+            <Link
+              href="/auth?mode=register"
+              className="inline-flex w-full sm:w-auto min-h-[48px] items-center justify-center gap-2 rounded-full bg-white px-7 py-3 text-base font-bold text-[#0B1F3A] shadow-sm transition-colors hover:bg-blue-50"
+            >
+              <Mic className="h-4 w-4 text-blue-600 shrink-0" />
+              <span>Start for Free</span>
             </Link>
-            <Link href="/#features" className="w-full sm:w-auto">
-              <Button
-                variant="outline"
-                size="lg"
-                className="w-full sm:w-auto min-h-[48px] rounded-full px-7 border-white/30 bg-transparent text-white hover:bg-white/10"
-                rightIcon={<ArrowRight className="h-4 w-4" />}
-              >
-                Explore BoliKhata AI
-              </Button>
+            <Link
+              href="/#features"
+              className="inline-flex w-full sm:w-auto min-h-[48px] items-center justify-center gap-2 rounded-full border-2 border-white/60 bg-slate-900/40 px-7 py-3 text-base font-semibold text-white transition-colors hover:bg-white/15"
+            >
+              <span>Explore BoliKhata AI</span>
+              <ArrowRight className="h-4 w-4 shrink-0" />
             </Link>
           </div>
         </div>

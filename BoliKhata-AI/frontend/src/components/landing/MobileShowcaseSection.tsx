@@ -115,7 +115,7 @@ export function MobileShowcaseSection() {
                 <span className="text-xs font-bold text-[#0B1F3A]">
                   BoliKhata AI · {SCREENS.find((s) => s.key === activeScreen)?.label}
                 </span>
-                <span className="text-[10px] text-slate-400">Sample</span>
+                <span className="text-[10px] font-semibold text-slate-600">Sample</span>
               </div>
 
               {/* Dynamic Screen Body */}

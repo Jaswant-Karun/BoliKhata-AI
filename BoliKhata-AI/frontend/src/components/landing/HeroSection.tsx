@@ -231,15 +231,15 @@ export function HeroSection() {
 
                   <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-white p-2 border border-slate-200/80 text-center">
                     <div>
-                      <p className="text-[9px] text-slate-400">Customer</p>
+                      <p className="text-[10px] font-medium text-slate-600">Customer</p>
                       <p className="text-xs font-bold text-[#0B1F3A]">Ravi</p>
                     </div>
                     <div>
-                      <p className="text-[9px] text-slate-400">Transaction</p>
+                      <p className="text-[10px] font-medium text-slate-600">Transaction</p>
                       <p className="text-xs font-bold text-blue-700">Credit</p>
                     </div>
                     <div>
-                      <p className="text-[9px] text-slate-400">Amount</p>
+                      <p className="text-[10px] font-medium text-slate-600">Amount</p>
                       <p className="font-mono text-xs font-bold text-[#0B1F3A]">₹500</p>
                     </div>
                   </div>
@@ -248,10 +248,10 @@ export function HeroSection() {
                 {/* Recent Sample Transactions */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <p className="text-[10px] font-semibold text-slate-600">
+                    <p className="text-[11px] font-semibold text-slate-700">
                       Recent Ledger (Sample)
                     </p>
-                    <span className="text-[9px] text-slate-400">Demo only</span>
+                    <span className="text-[10px] font-medium text-slate-500">Demo only</span>
                   </div>
                   {RECENT_SAMPLE_ENTRIES.map((tx) => (
                     <div

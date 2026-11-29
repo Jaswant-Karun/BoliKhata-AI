@@ -236,7 +236,7 @@ export function FeaturesSection() {
                   <Icon className="h-5 w-5" />
                 </div>
                 <div>
-                  <span className="font-mono text-[10px] font-bold text-slate-400">
+                  <span className="font-mono text-[11px] font-bold text-blue-700">
                     CAPABILITY {code}
                   </span>
                   <h4 className="text-sm font-bold text-[#0B1F3A]">{title}</h4>
@@ -246,7 +246,7 @@ export function FeaturesSection() {
                 {points.map((pt) => (
                   <li
                     key={pt}
-                    className="flex items-start gap-2 text-xs text-slate-600"
+                    className="flex items-start gap-2 text-xs text-slate-700"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5 text-blue-600 shrink-0 mt-0.5" />
                     <span>{pt}</span>

@@ -136,7 +136,7 @@ export function KhataReportsShowcaseSection() {
             <div className="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-5 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                 <div>
-                  <p className="text-xs font-medium text-slate-400">
+                  <p className="text-xs font-semibold text-slate-600">
                     Customer Profile (Sample Preview)
                   </p>
                   <h3 className="text-lg font-bold text-[#0B1F3A]">
@@ -144,7 +144,7 @@ export function KhataReportsShowcaseSection() {
                   </h3>
                 </div>
                 <div className="text-right">
-                  <p className="text-[11px] text-slate-500">Outstanding Balance</p>
+                  <p className="text-xs font-medium text-slate-600">Outstanding Balance</p>
                   <p className="font-mono text-2xl font-extrabold text-blue-700">
                     {activeCustomer.outstanding}
                   </p>
