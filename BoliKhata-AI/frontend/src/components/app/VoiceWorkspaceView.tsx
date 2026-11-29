@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
@@ -93,7 +93,6 @@ export function VoiceWorkspaceView({
   const activeLanguage: LanguageCode =
     user?.preferred_language ?? language ?? "en-IN";
 
-  const voice = useVoiceEngine(activeLanguage);
   const tts = useSpeechSynthesis(activeLanguage);
 
   const [typedInput, setTypedInput] = useState("");
@@ -114,6 +113,13 @@ export function VoiceWorkspaceView({
   const [editAmount, setEditAmount] = useState("");
 
   const [history, setHistory] = useState<HistoryItem[]>([]);
+
+  const interpretRef = useRef<((text: string, conf?: number) => Promise<void>) | null>(null);
+  const voice = useVoiceEngine(activeLanguage, {
+    onTranscriptReady: (text, conf) => {
+      interpretRef.current?.(text, conf ?? undefined);
+    },
+  });
 
   // Prevent overlapping speech & recording
   const speakSafely = useCallback(
@@ -242,12 +248,17 @@ export function VoiceWorkspaceView({
   };
 
   const handleStopAndInterpret = () => {
-    const captured = voice.combinedTranscript;
-    voice.stop();
+    const captured = voice.stop();
     if (captured.trim()) {
       runInterpretation(captured, voice.confidence ?? undefined);
+    } else {
+      setFlowError("No speech was captured. Please speak clearly or type your command below.");
     }
   };
+
+  useEffect(() => {
+    interpretRef.current = runInterpretation;
+  });
 
   const handleApplyCorrection = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -326,6 +337,7 @@ export function VoiceWorkspaceView({
       setInterpreted(null);
       voice.setFinalTranscript("");
       setTypedInput("");
+      window.dispatchEvent(new Event("bolikhata:ledger-updated"));
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Failed to save transaction.";
       setFlowError(msg);
@@ -573,18 +585,58 @@ export function VoiceWorkspaceView({
           )}
         </div>
 
-        {/* Live Transcript Box */}
-        <div className="w-full rounded-2xl border border-slate-200 bg-slate-50 p-4 text-left space-y-1">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Live Speech Transcript
-          </span>
-          <p className="text-sm text-slate-900 min-h-[24px]">
-            {voice.combinedTranscript || (
-              <span className="text-slate-400">
-                Your spoken words will appear here...
+        {/* Live & Editable Speech Transcript Box */}
+        <div className="w-full rounded-2xl border border-slate-200 bg-slate-50 p-4 text-left space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              Live Speech Transcript
+            </span>
+            {voice.confidence !== null && (
+              <span className="text-[11px] font-medium text-slate-500">
+                Confidence: {Math.round(voice.confidence * 100)}%
               </span>
             )}
-          </p>
+          </div>
+          {isListening ? (
+            <p className="text-sm font-medium text-slate-900 min-h-[38px] py-1.5">
+              {voice.combinedTranscript || (
+                <span className="text-slate-400">
+                  Listening... speak your command clearly...
+                </span>
+              )}
+            </p>
+          ) : (
+            <div className="flex flex-col sm:flex-row gap-2">
+              <Input
+                aria-label="Recognized speech transcript"
+                placeholder="Your spoken words will appear here (editable)..."
+                value={voice.finalTranscript}
+                onChange={(e) => voice.setFinalTranscript(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && voice.finalTranscript.trim()) {
+                    runInterpretation(voice.finalTranscript);
+                  }
+                }}
+                className="bg-white"
+              />
+              {voice.finalTranscript.trim() && (
+                <Button
+                  size="sm"
+                  onClick={() =>
+                    runInterpretation(
+                      voice.finalTranscript,
+                      voice.confidence ?? undefined
+                    )
+                  }
+                  loading={interpreting}
+                  leftIcon={<Send className="h-3.5 w-3.5" />}
+                  className="min-h-[42px] shrink-0"
+                >
+                  Run Command
+                </Button>
+              )}
+            </div>
+          )}
         </div>
       </Card>
 
@@ -663,7 +715,7 @@ export function VoiceWorkspaceView({
                   {preview.confirmation_prompt}
                 </p>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-xl bg-white p-3.5 border border-blue-100">
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 rounded-xl bg-white p-3.5 border border-blue-100">
                   <div>
                     <p className="text-[11px] text-slate-500">Customer</p>
                     <p className="text-sm font-semibold text-slate-900">
@@ -671,7 +723,7 @@ export function VoiceWorkspaceView({
                     </p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-slate-500">Type</p>
+                    <p className="text-[11px] text-slate-500">Transaction Type</p>
                     <Badge
                       variant={
                         preview.transaction_type === "CREDIT" ? "primary" : "success"
@@ -684,6 +736,12 @@ export function VoiceWorkspaceView({
                     <p className="text-[11px] text-slate-500">Amount</p>
                     <p className="font-mono text-sm font-bold text-slate-900">
                       ₹{preview.amount.toLocaleString("en-IN")}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-slate-500">Current Balance</p>
+                    <p className="font-mono text-sm font-semibold text-slate-700">
+                      ₹{preview.current_balance.toLocaleString("en-IN")}
                     </p>
                   </div>
                   <div>
@@ -709,7 +767,7 @@ export function VoiceWorkspaceView({
                     disabled={confirming}
                     leftIcon={<Pencil className="h-4 w-4" />}
                   >
-                    Correct
+                    Edit
                   </Button>
                   <Button onClick={handleConfirmSave} loading={confirming}>
                     Confirm &amp; Save

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Search, ArrowRight } from "lucide-react";
 import {
@@ -37,6 +37,14 @@ export function MobileHomeView() {
     summary: BusinessSummaryResponse;
     customers: Customer[];
   } | null>(loadFn, null);
+
+  useEffect(() => {
+    const onUpdated = () => {
+      reload();
+    };
+    window.addEventListener("bolikhata:ledger-updated", onUpdated);
+    return () => window.removeEventListener("bolikhata:ledger-updated", onUpdated);
+  }, [reload]);
 
   const matchingCustomers =
     data?.customers
