@@ -7,6 +7,7 @@ from app.api.auth import router as auth_router
 from app.api.v1.customers import router as customers_router
 from app.api.v1.health import router as health_router
 from app.api.v1.router import api_v1_router
+from app.api.v1.transactions import router as transactions_router
 from app.core.config import settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import StructuredLoggingMiddleware
@@ -59,6 +60,7 @@ def create_app() -> FastAPI:
     app.include_router(health_router, prefix="/api")
     app.include_router(auth_router, prefix="/api")
     app.include_router(customers_router, prefix="/api")
+    app.include_router(transactions_router, prefix="/api")
     return app
 
 
