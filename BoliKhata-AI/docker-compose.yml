@@ -1,31 +1,57 @@
-# Phase 1 Placeholder — Full Docker services and health checks will be configured in Phase 5.
+name: bolikhata-ai
+
 services:
   mongo:
     image: mongo:7
+    restart: unless-stopped
     ports:
-      - "27017:27017"
+      - "${MONGO_HOST_PORT:-27019}:27017"
     volumes:
       - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   backend:
     build:
       context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "${BACKEND_HOST_PORT:-8001}:8000"
     environment:
-      - MONGODB_URI=mongodb://mongo:27017/bolikhata_ai
+      APP_NAME: "BoliKhata AI"
+      APP_ENV: "development"
+      MONGODB_URI: "mongodb://mongo:27017/bolikhata_ai"
+      MONGODB_DB_NAME: "bolikhata_ai"
+      CORS_ORIGINS: "http://localhost:${FRONTEND_HOST_PORT:-3000}"
     depends_on:
-      - mongo
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
 
   frontend:
     build:
       context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: "http://localhost:${BACKEND_HOST_PORT:-8001}"
+    restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "${FRONTEND_HOST_PORT:-3000}:3000"
     environment:
-      - NEXT_PUBLIC_API_URL=http://localhost:8000
+      NEXT_PUBLIC_API_URL: "http://localhost:${BACKEND_HOST_PORT:-8001}"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
 
 volumes:
   mongo_data:
