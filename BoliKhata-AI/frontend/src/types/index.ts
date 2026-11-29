@@ -2,11 +2,38 @@ export type LanguageCode = "en-IN" | "ta-IN" | "hi-IN" | "te-IN" | "kn-IN" | "ml
 
 export type TransactionType = "CREDIT" | "REPAYMENT";
 
+export type BusinessCategory =
+  | "Kirana Store"
+  | "Street Vendor"
+  | "Retail Shop"
+  | "Wholesale"
+  | "Services"
+  | "Other";
+
 export interface LanguageOption {
   code: LanguageCode;
   name: string;
   nativeName: string;
   priorityTested: boolean;
+}
+
+export interface MerchantUser {
+  user_id: string;
+  name: string;
+  email: string;
+  business_name: string | null;
+  business_category: BusinessCategory | null;
+  preferred_language: LanguageCode;
+  location: string | null;
+  onboarding_completed: boolean;
+  created_at: string;
+}
+
+export interface AuthTokenResponse {
+  access_token: string;
+  refresh_token: string;
+  token_type: string;
+  user: MerchantUser;
 }
 
 export interface Customer {
