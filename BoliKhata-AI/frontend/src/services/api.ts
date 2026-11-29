@@ -105,6 +105,23 @@ export async function createCustomer(payload: {
   return res.json();
 }
 
+export async function updateCustomer(
+  customerId: string,
+  payload: { name?: string; phone?: string }
+): Promise<Customer> {
+  const res = await authFetch(
+    `/api/v1/customers/${encodeURIComponent(customerId)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, "Failed to update customer."));
+  }
+  return res.json();
+}
+
 export async function fetchCustomerLedger(
   customerId: string
 ): Promise<CustomerLedgerResponse> {

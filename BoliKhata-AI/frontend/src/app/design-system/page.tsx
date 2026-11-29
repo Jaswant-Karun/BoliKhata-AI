@@ -234,7 +234,11 @@ export default function DesignSystemPage() {
             title="No Customers Yet"
             description="Say 'Add 500 rupees credit to Ravi' or add a customer manually."
             action={
-              <Button size="sm" leftIcon={<Plus className="h-4 w-4" />}>
+              <Button
+                size="sm"
+                leftIcon={<Plus className="h-4 w-4" />}
+                onClick={() => setModalOpen(true)}
+              >
                 Add Customer
               </Button>
             }
@@ -274,6 +278,7 @@ export default function DesignSystemPage() {
         description="Add ₹500 credit to Ravi?"
         confirmLabel="Confirm & Save"
       />
-    </AppShell>
+      </div>
+    </PublicShell>
   );
 }

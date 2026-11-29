@@ -12,6 +12,7 @@ import {
   IndianRupee,
   Bell,
   Check,
+  Pencil,
 } from "lucide-react";
 import {
   PageHeader,
@@ -36,6 +37,7 @@ import {
   fetchCustomerLedger,
   fetchReminders,
   previewTransaction,
+  updateCustomer,
   type CustomerLedgerResponse,
   type ReminderRecord,
   type TransactionPreviewResponse,
@@ -98,6 +100,10 @@ export default function CustomerProfilePage() {
 
   const [draftingReminder, setDraftingReminder] = useState(false);
   const [approvingId, setApprovingId] = useState<string | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editPhone, setEditPhone] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const [txModalOpen, setTxModalOpen] = useState(false);
   const [txType, setTxType] = useState<TransactionType>("CREDIT");
@@ -203,6 +209,33 @@ export default function CustomerProfilePage() {
   const { customer, transactions } = data.ledger;
   const reminders = data.reminders;
 
+  const handleSaveCustomerEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editName.trim()) return;
+    setSavingEdit(true);
+    try {
+      await updateCustomer(customer.customer_id, {
+        name: editName.trim(),
+        phone: editPhone.trim(),
+      });
+      setEditOpen(false);
+      await reload();
+      showToast({
+        variant: "success",
+        title: "Customer Updated",
+        description: "Customer details saved.",
+      });
+    } catch (err) {
+      showToast({
+        variant: "error",
+        title: "Update Failed",
+        description: err instanceof Error ? err.message : "Could not update customer.",
+      });
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
   const handleDraftReminder = async () => {
     setDraftingReminder(true);
     try {
@@ -267,6 +300,18 @@ export default function CustomerProfilePage() {
         }
         actions={
           <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              leftIcon={<Pencil className="h-3.5 w-3.5" />}
+              onClick={() => {
+                setEditName(customer.name);
+                setEditPhone(customer.phone ?? "");
+                setEditOpen(true);
+              }}
+            >
+              Edit
+            </Button>
             <Button
               size="sm"
               leftIcon={<ArrowUpRight className="h-4 w-4" />}
@@ -501,6 +546,36 @@ export default function CustomerProfilePage() {
             </div>
           </div>
         )}
+      </Modal>
+
+      {/* Edit Customer Modal */}
+      <Modal
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
+        title="Edit Customer"
+        description="Update customer name or phone number."
+      >
+        <form onSubmit={handleSaveCustomerEdit} className="space-y-4">
+          <Input
+            label="Customer Name"
+            value={editName}
+            onChange={(e) => setEditName(e.target.value)}
+            required
+          />
+          <Input
+            label="Phone Number (Optional)"
+            value={editPhone}
+            onChange={(e) => setEditPhone(e.target.value)}
+          />
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setEditOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={savingEdit}>
+              Save Changes
+            </Button>
+          </div>
+        </form>
       </Modal>
     </div>
   );
