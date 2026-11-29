@@ -13,11 +13,14 @@ import {
   Settings,
   LogOut,
   MoreHorizontal,
+  RotateCcw,
+  Sparkles,
   X,
 } from "lucide-react";
-import { BrandLogo, Badge, Button } from "@/components/ui";
+import { BrandLogo, Badge, Button, useToast } from "@/components/ui";
 import { AuthGuard } from "@/components/AuthGuard";
 import { useAuth } from "@/hooks/useAuth";
+import { resetDemoData } from "@/services/auth";
 import { SUPPORTED_LANGUAGES } from "@/lib/languages";
 
 const SIDEBAR_ITEMS = [
@@ -33,7 +36,32 @@ const SIDEBAR_ITEMS = [
 function WorkspaceShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
+  const { showToast } = useToast();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [confirmingReset, setConfirmingReset] = useState(false);
+  const [resettingDemo, setResettingDemo] = useState(false);
+
+  const handleConfirmReset = async () => {
+    setResettingDemo(true);
+    try {
+      const res = await resetDemoData();
+      setConfirmingReset(false);
+      window.dispatchEvent(new Event("bolikhata:ledger-updated"));
+      showToast({
+        variant: "success",
+        title: "Demo Data Reset",
+        description: res.message,
+      });
+    } catch (err) {
+      showToast({
+        variant: "error",
+        title: "Reset Failed",
+        description: err instanceof Error ? err.message : "Could not reset demo data.",
+      });
+    } finally {
+      setResettingDemo(false);
+    }
+  };
 
   const activeLang = SUPPORTED_LANGUAGES.find(
     (l) => l.code === user?.preferred_language
@@ -126,6 +154,66 @@ function WorkspaceShellInner({ children }: { children: React.ReactNode }) {
         </header>
 
         <main className="flex-1 px-3 sm:px-6 py-4 sm:py-6 pb-24 lg:pb-10 max-w-6xl w-full mx-auto">
+          {user?.is_demo && (
+            <div
+              role="status"
+              className="mb-4 rounded-2xl border border-cyan-200 bg-cyan-50/80 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+            >
+              <div className="flex items-center gap-2 text-xs text-cyan-950">
+                <Badge variant="cyan">DEMO MODE</Badge>
+                <span className="font-medium">
+                  You are exploring <strong>BoliKhata Demo Store</strong> (isolated demonstration ledger).
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <Link
+                  href="/app"
+                  onClick={() =>
+                    window.dispatchEvent(new Event("bolikhata:open-demo-guide"))
+                  }
+                >
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="bg-white border-cyan-300 text-cyan-900"
+                    leftIcon={<Sparkles className="h-3.5 w-3.5 text-blue-600" />}
+                  >
+                    Demo Guide
+                  </Button>
+                </Link>
+                {!confirmingReset ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setConfirmingReset(true)}
+                    className="bg-white border-cyan-300 text-slate-700"
+                    leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
+                  >
+                    Reset Demo Data
+                  </Button>
+                ) : (
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      loading={resettingDemo}
+                      onClick={handleConfirmReset}
+                    >
+                      Confirm Reset
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={resettingDemo}
+                      onClick={() => setConfirmingReset(false)}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
           {children}
         </main>
       </div>

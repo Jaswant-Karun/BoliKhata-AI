@@ -54,9 +54,13 @@ class VoiceService:
                 or "Sorry, I did not understand. Please repeat.",
             )
 
-        # BI Query 1: Who has pending payments?
+        # BI Query 1: Who has pending payments / highest outstanding balance?
         if parsed.intent == "LIST_PENDING_PAYMENTS":
-            pending = [c for c in merchant_customers if c["outstanding_balance"] > 0]
+            pending = sorted(
+                [c for c in merchant_customers if c["outstanding_balance"] > 0],
+                key=lambda c: c["outstanding_balance"],
+                reverse=True,
+            )
             total_due = round(sum(c["outstanding_balance"] for c in pending), 2)
             if not pending:
                 spoken = "You have no pending payments right now."

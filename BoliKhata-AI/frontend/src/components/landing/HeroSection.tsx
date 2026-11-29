@@ -14,6 +14,7 @@ import {
   Clock,
 } from "lucide-react";
 import { Badge, Button } from "@/components/ui";
+import { DemoAccessButton } from "@/components/DemoAccessButton";
 import { fadeSlideUp } from "@/lib/motion";
 
 const WAVE_BARS = [12, 24, 34, 18, 38, 26, 16, 30, 22, 32, 18, 22];
@@ -87,15 +88,12 @@ export function HeroSection() {
                 Start for Free
               </Button>
             </Link>
-            <a href="#voice-demo">
-              <Button
-                variant="outline"
-                size="lg"
-                className="w-full sm:w-auto min-h-[48px] px-7 rounded-full bg-white/95 hover:bg-white"
-              >
-                Explore Voice Demo
-              </Button>
-            </a>
+            <DemoAccessButton
+              label="Explore Live Demo"
+              variant="outline"
+              size="lg"
+              className="w-full sm:w-auto min-h-[48px] px-7 rounded-full bg-white/95 hover:bg-white border-blue-200 text-[#0B1F3A]"
+            />
           </div>
 
           <div className="pt-4 border-t border-slate-200/80 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-xs sm:text-sm font-medium text-slate-600">

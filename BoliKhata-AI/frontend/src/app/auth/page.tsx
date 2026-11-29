@@ -12,15 +12,20 @@ import {
   Mail,
   Mic,
   ShieldCheck,
+  Store,
   User,
 } from "lucide-react";
 import {
   BrandLogo,
   Button,
+  Dropdown,
   Input,
   useToast,
 } from "@/components/ui";
+import { DemoAccessButton } from "@/components/DemoAccessButton";
+import { SUPPORTED_LANGUAGES } from "@/lib/languages";
 import { loginMerchant, registerMerchant } from "@/services/auth";
+import { LanguageCode } from "@/types";
 
 const AUTH_HIGHLIGHTS = [
   "Record credit and repayments in seconds by speaking",
@@ -36,6 +41,8 @@ function AuthForm() {
 
   const [mode, setMode] = useState<"login" | "register">(initialMode);
   const [name, setName] = useState("");
+  const [businessName, setBusinessName] = useState("");
+  const [preferredLanguage, setPreferredLanguage] = useState<LanguageCode>("en-IN");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -67,7 +74,13 @@ function AuthForm() {
     setLoading(true);
     try {
       if (mode === "register") {
-        await registerMerchant({ name: name.trim(), email: email.trim(), password });
+        await registerMerchant({
+          name: name.trim(),
+          email: email.trim(),
+          password,
+          business_name: businessName.trim() || undefined,
+          preferred_language: preferredLanguage,
+        });
         showToast({
           variant: "success",
           title: "Account Created",
@@ -212,14 +225,34 @@ function AuthForm() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {mode === "register" && (
-              <Input
-                label="Merchant Name"
-                placeholder="e.g. Karthik Sundaram"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                leftIcon={<User className="h-4 w-4" />}
-                required
-              />
+              <>
+                <Input
+                  label="Merchant Name"
+                  placeholder="e.g. Karthik Sundaram"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  leftIcon={<User className="h-4 w-4" />}
+                  required
+                />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <Input
+                    label="Business Name"
+                    placeholder="e.g. Sri Murugan Stores"
+                    value={businessName}
+                    onChange={(e) => setBusinessName(e.target.value)}
+                    leftIcon={<Store className="h-4 w-4" />}
+                  />
+                  <Dropdown
+                    label="Preferred Language"
+                    value={preferredLanguage}
+                    onChange={(val) => setPreferredLanguage(val as LanguageCode)}
+                    options={SUPPORTED_LANGUAGES.map((l) => ({
+                      value: l.code,
+                      label: l.name,
+                    }))}
+                  />
+                </div>
+              </>
             )}
 
             <Input
@@ -268,6 +301,23 @@ function AuthForm() {
               {mode === "register" ? "Create Account" : "Sign In"}
             </Button>
           </form>
+
+          {/* Dedicated Judge / Visitor Demo Access */}
+          <div className="rounded-2xl border border-blue-100 bg-blue-50/50 p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-[#0B1F3A]">
+                Evaluating for Hackathon / Demo?
+              </span>
+              <span className="rounded-full bg-cyan-100 px-2 py-0.5 text-[10px] font-semibold text-cyan-800">
+                No Signup Needed
+              </span>
+            </div>
+            <DemoAccessButton
+              label="Explore Live Demo"
+              variant="outline"
+              className="w-full min-h-[44px] bg-white border-blue-200 text-blue-700 hover:bg-blue-50"
+            />
+          </div>
 
           <p className="text-center text-xs text-slate-500 pt-2 border-t border-slate-100">
             {mode === "register" ? "Already have an account?" : "New to BoliKhata AI?"}{" "}

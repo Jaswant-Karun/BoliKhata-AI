@@ -103,7 +103,21 @@ def parse_merchant_utterance(
     amount = extract_amount(normalized)
 
     # 0. Business Intelligence (BI) queries (never require an amount)
-    if any(p in lower for p in ("pending payment", "pending payments", "who owes", "who has pending", "unpaid", "baaki list")):
+    if any(
+        p in lower
+        for p in (
+            "pending payment",
+            "pending payments",
+            "who owes",
+            "who has pending",
+            "highest outstanding",
+            "highest balance",
+            "owes the most",
+            "owes me the most",
+            "unpaid",
+            "baaki list",
+        )
+    ):
         return ParsedIntent(
             intent="LIST_PENDING_PAYMENTS",
             normalized_transcript=normalized,

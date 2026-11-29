@@ -18,6 +18,8 @@ class RegisterRequest(BaseModel):
     name: str = Field(..., min_length=2, max_length=80)
     email: EmailStr
     password: str = Field(..., min_length=8, max_length=128)
+    business_name: str | None = Field(default=None, max_length=100)
+    preferred_language: SupportedLanguage = "en-IN"
 
 
 class LoginRequest(BaseModel):
@@ -57,6 +59,7 @@ class UserPublic(BaseModel):
     preferred_language: str = "en-IN"
     location: str | None = None
     onboarding_completed: bool = False
+    is_demo: bool = False
     created_at: datetime
 
 

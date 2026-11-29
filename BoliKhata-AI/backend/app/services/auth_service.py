@@ -32,6 +32,7 @@ def _to_user_public(doc: dict) -> UserPublic:
         preferred_language=doc.get("preferred_language", "en-IN"),
         location=doc.get("location"),
         onboarding_completed=doc.get("onboarding_completed", False),
+        is_demo=doc.get("is_demo", False),
         created_at=doc["created_at"],
     )
 
@@ -88,11 +89,12 @@ async def register_merchant(db: AsyncDatabase, payload: RegisterRequest) -> Auth
         "name": payload.name.strip(),
         "email": normalized_email,
         "password_hash": hash_password(payload.password),
-        "business_name": None,
+        "business_name": payload.business_name.strip() if payload.business_name else None,
         "business_category": None,
-        "preferred_language": "en-IN",
+        "preferred_language": payload.preferred_language,
         "location": None,
         "onboarding_completed": False,
+        "is_demo": False,
         "created_at": now,
         "updated_at": now,
     }

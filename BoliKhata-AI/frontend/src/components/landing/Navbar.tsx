@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { BrandLogo, Button } from "@/components/ui";
+import { DemoAccessButton } from "@/components/DemoAccessButton";
 
 const NAV_LINKS = [
   { href: "/#product", label: "Product" },
@@ -41,6 +42,12 @@ export function Navbar() {
         </nav>
 
         <div className="hidden lg:flex items-center gap-2.5 shrink-0">
+          <DemoAccessButton
+            label="Explore Live Demo"
+            variant="outline"
+            size="sm"
+            className="rounded-full px-4 border-blue-200 text-blue-700 hover:bg-blue-50"
+          />
           <Link href="/auth">
             <Button variant="ghost" size="sm" className="text-slate-700 hover:text-slate-900">
               Login
@@ -82,17 +89,25 @@ export function Navbar() {
               </Link>
             ))}
           </nav>
-          <div className="grid grid-cols-2 gap-2.5 pt-3 border-t border-slate-100">
-            <Link href="/auth" onClick={() => setMobileOpen(false)}>
-              <Button variant="outline" className="w-full min-h-[44px]">
-                Login
-              </Button>
-            </Link>
-            <Link href="/auth?mode=register" onClick={() => setMobileOpen(false)}>
-              <Button variant="primary" className="w-full min-h-[44px]">
-                Start for Free
-              </Button>
-            </Link>
+          <div className="space-y-2.5 pt-3 border-t border-slate-100">
+            <DemoAccessButton
+              label="Explore Live Demo"
+              variant="outline"
+              className="w-full min-h-[44px] border-blue-200 text-blue-700"
+              onSuccess={() => setMobileOpen(false)}
+            />
+            <div className="grid grid-cols-2 gap-2.5">
+              <Link href="/auth" onClick={() => setMobileOpen(false)}>
+                <Button variant="outline" className="w-full min-h-[44px]">
+                  Login
+                </Button>
+              </Link>
+              <Link href="/auth?mode=register" onClick={() => setMobileOpen(false)}>
+                <Button variant="primary" className="w-full min-h-[44px]">
+                  Start for Free
+                </Button>
+              </Link>
+            </div>
           </div>
         </div>
       )}

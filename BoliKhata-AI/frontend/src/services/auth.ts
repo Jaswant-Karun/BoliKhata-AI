@@ -79,6 +79,8 @@ export async function registerMerchant(payload: {
   name: string;
   email: string;
   password: string;
+  business_name?: string;
+  preferred_language?: LanguageCode;
 }): Promise<AuthTokenResponse> {
   const res = await fetch(`${API_BASE_URL}/api/auth/register`, {
     method: "POST",
@@ -91,6 +93,29 @@ export async function registerMerchant(payload: {
   const data: AuthTokenResponse = await res.json();
   storeTokens(data.access_token, data.refresh_token);
   return data;
+}
+
+export async function loginDemoMerchant(): Promise<AuthTokenResponse> {
+  const res = await fetch(`${API_BASE_URL}/api/auth/demo`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+  });
+  if (!res.ok) {
+    throw new Error(await parseError(res, "Unable to start demo session."));
+  }
+  const data: AuthTokenResponse = await res.json();
+  storeTokens(data.access_token, data.refresh_token);
+  return data;
+}
+
+export async function resetDemoData(): Promise<{ message: string }> {
+  const res = await authFetch("/api/auth/demo/reset", {
+    method: "POST",
+  });
+  if (!res.ok) {
+    throw new Error(await parseError(res, "Unable to reset demo data."));
+  }
+  return res.json();
 }
 
 export async function loginMerchant(payload: {

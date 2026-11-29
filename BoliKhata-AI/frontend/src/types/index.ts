@@ -26,6 +26,7 @@ export interface MerchantUser {
   preferred_language: LanguageCode;
   location: string | null;
   onboarding_completed: boolean;
+  is_demo?: boolean;
   created_at: string;
 }
 

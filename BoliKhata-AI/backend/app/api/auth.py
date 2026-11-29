@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 from pymongo.asynchronous.database import AsyncDatabase
 
 from app.database.mongodb import get_database
@@ -24,6 +24,8 @@ from app.services.auth_service import (
     update_profile,
 )
 
+from app.services.demo_service import login_demo_merchant, reset_demo_tenant
+
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
 
@@ -39,6 +41,23 @@ async def login(
     payload: LoginRequest, db: AsyncDatabase = Depends(get_database)
 ) -> AuthTokenResponse:
     return await login_merchant(db, payload)
+
+
+@router.post("/demo", response_model=AuthTokenResponse)
+async def demo_login(
+    request: Request, db: AsyncDatabase = Depends(get_database)
+) -> AuthTokenResponse:
+    client_ip = request.client.host if request.client else "unknown"
+    return await login_demo_merchant(db, client_ip)
+
+
+@router.post("/demo/reset", response_model=MessageResponse)
+async def demo_reset(
+    merchant: dict = Depends(get_current_merchant),
+    db: AsyncDatabase = Depends(get_database),
+) -> MessageResponse:
+    res = await reset_demo_tenant(db, merchant)
+    return MessageResponse(message=res["message"])
 
 
 @router.post("/refresh", response_model=AuthTokenResponse)
