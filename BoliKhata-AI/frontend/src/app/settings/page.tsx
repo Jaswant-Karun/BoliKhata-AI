@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { RefreshCw, CheckCircle2, AlertCircle, Save, LogOut } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { LanguageSelector } from "@/components/LanguageSelector";
@@ -19,7 +19,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/hooks/useLanguage";
 import { fetchHealth } from "@/services/api";
 import { updateMerchantProfile } from "@/services/auth";
-import { BusinessCategory, HealthStatus } from "@/types";
+import { BusinessCategory, HealthStatus, LanguageCode, MerchantUser } from "@/types";
 
 const BUSINESS_CATEGORIES: BusinessCategory[] = [
   "Kirana Store",
@@ -30,30 +30,26 @@ const BUSINESS_CATEGORIES: BusinessCategory[] = [
   "Other",
 ];
 
-export default function SettingsPage() {
-  const { user, setUser, logout } = useAuth();
-  const { language, setLanguage } = useLanguage();
+function ProfileForm({
+  user,
+  onUpdated,
+  onLanguageChange,
+}: {
+  user: MerchantUser;
+  onUpdated: (u: MerchantUser) => void;
+  onLanguageChange: (lang: LanguageCode) => void;
+}) {
   const { showToast } = useToast();
-
-  const [name, setName] = useState("");
-  const [businessName, setBusinessName] = useState("");
-  const [category, setCategory] = useState<BusinessCategory>("Kirana Store");
-  const [location, setLocation] = useState("");
+  const [name, setName] = useState(user.name);
+  const [businessName, setBusinessName] = useState(user.business_name ?? "");
+  const [category, setCategory] = useState<BusinessCategory>(
+    user.business_category ?? "Kirana Store"
+  );
+  const [location, setLocation] = useState(user.location ?? "");
+  const [preferredLang, setPreferredLang] = useState<LanguageCode>(
+    user.preferred_language
+  );
   const [saving, setSaving] = useState(false);
-
-  const [health, setHealth] = useState<HealthStatus | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loadingHealth, setLoadingHealth] = useState(false);
-
-  useEffect(() => {
-    if (user) {
-      setName(user.name);
-      setBusinessName(user.business_name ?? "");
-      setCategory(user.business_category ?? "Kirana Store");
-      setLocation(user.location ?? "");
-      setLanguage(user.preferred_language);
-    }
-  }, [user, setLanguage]);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,10 +59,11 @@ export default function SettingsPage() {
         name: name.trim(),
         business_name: businessName.trim(),
         business_category: category,
-        preferred_language: language,
+        preferred_language: preferredLang,
         location: location.trim(),
       });
-      setUser(updated);
+      onLanguageChange(preferredLang);
+      onUpdated(updated);
       showToast({
         variant: "success",
         title: "Profile Updated",
@@ -82,6 +79,70 @@ export default function SettingsPage() {
       setSaving(false);
     }
   };
+
+  return (
+    <form onSubmit={handleSaveProfile} className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Merchant Account</CardTitle>
+          <CardDescription>Signed in as {user.email}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4 pb-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
+              label="Merchant Name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
+            <Input
+              label="Business / Shop Name"
+              value={businessName}
+              onChange={(e) => setBusinessName(e.target.value)}
+              required
+            />
+            <Dropdown
+              label="Business Category"
+              value={category}
+              onChange={(val) => setCategory(val as BusinessCategory)}
+              options={BUSINESS_CATEGORIES.map((c) => ({ value: c, label: c }))}
+            />
+            <Input
+              label="Location (Optional)"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Speech Language</CardTitle>
+          <CardDescription>
+            Choose your preferred voice recognition and response language.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4 pb-5">
+          <LanguageSelector value={preferredLang} onChange={setPreferredLang} />
+          <div className="flex justify-end">
+            <Button type="submit" loading={saving} leftIcon={<Save className="h-4 w-4" />}>
+              Save Profile &amp; Language
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </form>
+  );
+}
+
+export default function SettingsPage() {
+  const { user, setUser, logout } = useAuth();
+  const { setLanguage } = useLanguage();
+
+  const [health, setHealth] = useState<HealthStatus | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loadingHealth, setLoadingHealth] = useState(false);
 
   const checkBackend = async () => {
     setLoadingHealth(true);
@@ -107,65 +168,24 @@ export default function SettingsPage() {
               Manage your merchant account, speech language, and session.
             </p>
           </div>
-          <Button variant="outline" size="sm" onClick={logout} leftIcon={<LogOut className="h-4 w-4" />}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={logout}
+            leftIcon={<LogOut className="h-4 w-4" />}
+          >
             Logout
           </Button>
         </div>
 
-        <form onSubmit={handleSaveProfile} className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Merchant Account</CardTitle>
-              <CardDescription>
-                Signed in as {user?.email ?? "..."}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4 pb-5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Input
-                  label="Merchant Name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
-                />
-                <Input
-                  label="Business / Shop Name"
-                  value={businessName}
-                  onChange={(e) => setBusinessName(e.target.value)}
-                  required
-                />
-                <Dropdown
-                  label="Business Category"
-                  value={category}
-                  onChange={(val) => setCategory(val as BusinessCategory)}
-                  options={BUSINESS_CATEGORIES.map((c) => ({ value: c, label: c }))}
-                />
-                <Input
-                  label="Location (Optional)"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Speech Language</CardTitle>
-              <CardDescription>
-                Choose your preferred voice recognition and response language.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4 pb-5">
-              <LanguageSelector value={language} onChange={setLanguage} />
-              <div className="flex justify-end">
-                <Button type="submit" loading={saving} leftIcon={<Save className="h-4 w-4" />}>
-                  Save Profile &amp; Language
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </form>
+        {user && (
+          <ProfileForm
+            key={user.user_id}
+            user={user}
+            onUpdated={setUser}
+            onLanguageChange={setLanguage}
+          />
+        )}
 
         <Card>
           <CardContent className="p-5 space-y-3">
