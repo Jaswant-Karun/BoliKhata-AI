@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Search, Mic, Users, Plus } from "lucide-react";
-import { AppShell } from "@/components/AppShell";
+import { PublicShell } from "@/components/landing/PublicShell";
 import {
   BrandLogo,
   Button,
@@ -41,8 +41,8 @@ export default function DesignSystemPage() {
   const [customerInput, setCustomerInput] = useState("");
 
   return (
-    <AppShell>
-      <div className="space-y-8">
+    <PublicShell>
+      <div className="mx-auto max-w-5xl px-4 py-8 space-y-8">
         <div className="space-y-1">
           <Badge variant="cyan">Design System v1.0</Badge>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
