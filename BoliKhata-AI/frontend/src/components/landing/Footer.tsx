@@ -30,8 +30,8 @@ export function Footer() {
             App &amp; Documentation
           </h3>
           <ul className="space-y-2 text-xs text-slate-600">
-            <li><Link href="/workspace" className="hover:text-slate-900">Voice Workspace</Link></li>
-            <li><Link href="/customers" className="hover:text-slate-900">Customer Ledger</Link></li>
+            <li><Link href="/app" className="hover:text-slate-900">Voice Workspace</Link></li>
+            <li><Link href="/app/customers" className="hover:text-slate-900">Customer Ledger</Link></li>
             <li><Link href="/design-system" className="hover:text-slate-900">Design System</Link></li>
             <li><Link href="/auth" className="hover:text-slate-900">Merchant Login</Link></li>
           </ul>
