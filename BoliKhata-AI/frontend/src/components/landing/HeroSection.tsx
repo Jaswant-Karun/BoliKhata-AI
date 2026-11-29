@@ -11,6 +11,7 @@ import {
   Sparkles,
   Wifi,
   BatteryCharging,
+  CheckCircle2,
 } from "lucide-react";
 import { Badge, Button } from "@/components/ui";
 import { fadeSlideUp } from "@/lib/motion";
@@ -45,16 +46,20 @@ export function HeroSection() {
   return (
     <section
       id="product"
-      className="relative overflow-hidden bg-gradient-to-b from-slate-50/90 via-white to-white pt-10 pb-16 sm:pt-16 sm:pb-24"
+      className="relative overflow-hidden bg-gradient-to-br from-[#EFF7FF] via-[#F7FAFF] to-[#F3F1FF] pt-10 pb-16 sm:pt-16 sm:pb-24 border-b border-slate-200/70"
     >
-      {/* Subtle fintech background glows */}
+      {/* Soft pastel fintech ambient glows */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 right-0 h-96 w-96 rounded-full bg-cyan-100/50 blur-3xl"
+        className="pointer-events-none absolute -top-24 right-0 h-[28rem] w-[28rem] rounded-full bg-cyan-200/40 blur-3xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-32 -left-24 h-80 w-80 rounded-full bg-blue-100/50 blur-3xl"
+        className="pointer-events-none absolute bottom-0 -left-24 h-80 w-80 rounded-full bg-emerald-100/50 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-24 left-1/3 h-64 w-64 rounded-full bg-violet-100/40 blur-3xl"
       />
 
       <div className="relative mx-auto max-w-6xl px-4 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
@@ -65,13 +70,28 @@ export function HeroSection() {
           animate="visible"
           className="lg:col-span-6 space-y-6"
         >
-          <Badge variant="cyan" className="px-3 py-1 text-xs font-semibold">
+          <Badge variant="cyan" className="px-3.5 py-1 text-xs font-semibold shadow-xs">
             Voice-First Digital Khata for Indian Merchants
           </Badge>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-[3.35rem] font-extrabold tracking-tight text-[#0B1F3A] leading-[1.1]">
-            Your Business Ledger.{" "}
-            <span className="text-blue-600">Just by Speaking.</span>
+          <h1 className="text-4xl sm:text-5xl lg:text-[3.35rem] font-extrabold tracking-tight text-[#0B1F3A] leading-[1.12]">
+            Your Business Ledger. Just by{" "}
+            <span className="relative inline-block text-blue-600">
+              Speaking.
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 220 18"
+                fill="none"
+                className="absolute -bottom-2 left-0 w-full h-3 text-cyan-500"
+              >
+                <path
+                  d="M3 13C58 4 156 3 217 11"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </span>
           </h1>
 
           <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">
@@ -80,11 +100,11 @@ export function HeroSection() {
             effortlessly — with spoken confirmation before saving.
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-3.5 pt-2">
+          <div className="relative flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-2">
             <Link href="/auth?mode=register">
               <Button
                 size="lg"
-                className="w-full sm:w-auto min-h-[48px] px-6 shadow-md shadow-blue-600/20"
+                className="w-full sm:w-auto min-h-[48px] px-7 rounded-full shadow-md shadow-blue-600/25"
                 leftIcon={<Mic className="h-4 w-4" />}
               >
                 Start for Free
@@ -94,29 +114,52 @@ export function HeroSection() {
               <Button
                 variant="outline"
                 size="lg"
-                className="w-full sm:w-auto min-h-[48px] px-6 bg-white hover:bg-slate-50"
+                className="w-full sm:w-auto min-h-[48px] px-7 rounded-full bg-white/90 hover:bg-white"
               >
                 Try Voice Demo
               </Button>
             </a>
+
+            {/* Playful curved arrow accent on desktop */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 80 48"
+              fill="none"
+              className="hidden xl:block h-10 w-16 text-slate-400/80 ml-1"
+            >
+              <path
+                d="M4 38C22 38 36 16 68 12"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeDasharray="4 4"
+              />
+              <path
+                d="M61 6L70 12L62 19"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </div>
 
-          {/* Honest capability pills (no fabricated metrics or testimonials) */}
+          {/* Honest capability pills */}
           <div className="pt-4 border-t border-slate-200/80 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-xs sm:text-sm font-medium text-slate-600">
             <span className="inline-flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-100/80 text-blue-600">
                 <Sparkles className="h-3.5 w-3.5" />
               </span>
               Made for India
             </span>
             <span className="inline-flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-cyan-50 text-cyan-700">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-cyan-100/80 text-cyan-700">
                 <Volume2 className="h-3.5 w-3.5" />
               </span>
               Voice-First Workflow
             </span>
             <span className="inline-flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100/80 text-emerald-700">
                 <ShieldCheck className="h-3.5 w-3.5" />
               </span>
               Confirm Before Saving
@@ -124,7 +167,7 @@ export function HeroSection() {
           </div>
         </motion.div>
 
-        {/* Right Smartphone Product Preview */}
+        {/* Right Smartphone Product Preview with floating SaaS micro-card */}
         <motion.div
           variants={fadeSlideUp}
           initial="hidden"
@@ -135,8 +178,21 @@ export function HeroSection() {
             {/* Outer ambient glow */}
             <div
               aria-hidden="true"
-              className="absolute -inset-4 rounded-[3rem] bg-gradient-to-tr from-blue-600/15 via-cyan-400/15 to-transparent blur-2xl"
+              className="absolute -inset-6 rounded-[3rem] bg-gradient-to-tr from-blue-500/20 via-cyan-400/20 to-violet-400/20 blur-2xl"
             />
+
+            {/* Floating confirmation pill on desktop */}
+            <div className="hidden sm:flex items-center gap-2.5 absolute -left-14 top-20 z-20 rounded-2xl border border-emerald-200 bg-white/95 backdrop-blur px-3.5 py-2.5 shadow-lg">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                <CheckCircle2 className="h-4 w-4" />
+              </span>
+              <div>
+                <p className="text-[11px] font-bold text-[#0B1F3A]">
+                  Voice Confirmed
+                </p>
+                <p className="text-[10px] text-slate-500">Ravi · +₹500 (Sample)</p>
+              </div>
+            </div>
 
             {/* Phone Bezel */}
             <div className="relative rounded-[2.6rem] border-[7px] border-[#0F172A] bg-white shadow-[0_24px_60px_-15px_rgba(11,31,58,0.28)] overflow-hidden">
@@ -164,7 +220,7 @@ export function HeroSection() {
               {/* Phone Body */}
               <div className="p-4 space-y-3.5 bg-gradient-to-b from-white to-slate-50/80">
                 {/* Mic Prompt Card */}
-                <div className="rounded-2xl border border-blue-100 bg-gradient-to-b from-blue-50/70 to-white p-3.5 text-center space-y-2.5">
+                <div className="rounded-2xl border border-blue-100 bg-gradient-to-b from-blue-50/80 to-white p-3.5 text-center space-y-2.5">
                   <div className="flex items-center justify-center gap-2">
                     <div className="flex items-center gap-0.5" aria-hidden="true">
                       {SAMPLE_WAVE_HEIGHTS.slice(0, 6).map((h, i) => (
