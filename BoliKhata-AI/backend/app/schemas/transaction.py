@@ -24,6 +24,7 @@ class TransactionPreviewResponse(BaseModel):
     current_balance: float
     projected_balance: float
     confirmation_prompt: str
+    duplicate_warning: str | None = None
 
 
 class TransactionConfirmRequest(BaseModel):
@@ -60,3 +61,5 @@ class TransactionConfirmResponse(BaseModel):
     customer_balance: float
     idempotent_replay: bool = False
     spoken_confirmation: str
+    receipt_id: str | None = None
+    receipt_token: str | None = None

@@ -216,3 +216,15 @@ async def ensure_collections_and_indexes(db: AsyncDatabase | None = None) -> Non
 
     await target.notification_records.create_index([("notification_id", ASCENDING)], unique=True)
     await target.notification_records.create_index([("merchant_id", ASCENDING), ("created_at", DESCENDING)])
+
+    # TrustLoop Receipts, Acknowledgements & Disputes
+    await target.receipt_records.create_index([("receipt_id", ASCENDING)], unique=True)
+    await target.receipt_records.create_index([("receipt_token", ASCENDING)], unique=True)
+    await target.receipt_records.create_index(
+        [("merchant_id", ASCENDING), ("transaction_id", ASCENDING)], unique=True
+    )
+    await target.receipt_records.create_index(
+        [("merchant_id", ASCENDING), ("status", ASCENDING), ("created_at", DESCENDING)]
+    )
+    await target.disputes.create_index([("dispute_id", ASCENDING)], unique=True)
+    await target.disputes.create_index([("merchant_id", ASCENDING), ("created_at", DESCENDING)])
