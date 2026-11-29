@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: bolikhata-ai-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/v1/health/ready
+    envVars:
+      - key: APP_NAME
+        value: BoliKhata AI
+      - key: APP_ENV
+        value: production
+      - key: MONGODB_MODE
+        value: atlas
+      - key: MONGODB_DB_NAME
+        value: bolikhata_ai
+      - key: MONGODB_ATLAS_URI
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false
