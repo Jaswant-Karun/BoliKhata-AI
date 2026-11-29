@@ -102,6 +102,72 @@ def parse_merchant_utterance(
     is_credit = any(kw in lower for kw in CREDIT_KEYWORDS)
     amount = extract_amount(normalized)
 
+    # 0. Business Intelligence (BI) queries (never require an amount)
+    if any(p in lower for p in ("pending payment", "pending payments", "who owes", "who has pending", "unpaid", "baaki list")):
+        return ParsedIntent(
+            intent="LIST_PENDING_PAYMENTS",
+            normalized_transcript=normalized,
+            customer_name=None,
+            transaction_type=None,
+            amount=None,
+            date_hint=date_hint,
+            needs_clarification=False,
+            clarification_reason=None,
+            clarification_prompt=None,
+        )
+
+    if any(p in lower for p in ("cleared", "settled", "paid off", "zero balance", "no balance")):
+        return ParsedIntent(
+            intent="LIST_CLEARED_CUSTOMERS",
+            normalized_transcript=normalized,
+            customer_name=None,
+            transaction_type=None,
+            amount=None,
+            date_hint=date_hint,
+            needs_clarification=False,
+            clarification_reason=None,
+            clarification_prompt=None,
+        )
+
+    if any(p in lower for p in ("recent transaction", "recent transactions", "last transactions", "transaction history", "show transactions")):
+        return ParsedIntent(
+            intent="RECENT_TRANSACTIONS",
+            normalized_transcript=normalized,
+            customer_name=customer_name,
+            transaction_type=None,
+            amount=None,
+            date_hint=date_hint,
+            needs_clarification=False,
+            clarification_reason=None,
+            clarification_prompt=None,
+        )
+
+    if amount is None and is_credit and any(p in lower for p in ("how much", "total", "give", "gave", "issued", "today", "yesterday", "inniku", "aaj")):
+        return ParsedIntent(
+            intent="TOTAL_CREDIT_PERIOD",
+            normalized_transcript=normalized,
+            customer_name=None,
+            transaction_type="CREDIT",
+            amount=None,
+            date_hint=date_hint,
+            needs_clarification=False,
+            clarification_reason=None,
+            clarification_prompt=None,
+        )
+
+    if amount is None and is_repayment and any(p in lower for p in ("how much", "total", "receive", "received", "collected", "today", "yesterday", "inniku", "aaj")):
+        return ParsedIntent(
+            intent="TOTAL_REPAYMENT_PERIOD",
+            normalized_transcript=normalized,
+            customer_name=None,
+            transaction_type="REPAYMENT",
+            amount=None,
+            date_hint=date_hint,
+            needs_clarification=False,
+            clarification_reason=None,
+            clarification_prompt=None,
+        )
+
     # 1. Balance inquiry
     if is_balance and not (is_credit and amount is not None) and not (is_repayment and amount is not None):
         if not customer_name:

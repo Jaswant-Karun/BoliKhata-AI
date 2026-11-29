@@ -1,15 +1,50 @@
 import { authFetch } from "@/services/auth";
 import { LanguageCode, TransactionType } from "@/types";
 
+export type VoiceIntent =
+  | "ADD_CREDIT"
+  | "ADD_REPAYMENT"
+  | "CHECK_BALANCE"
+  | "LIST_PENDING_PAYMENTS"
+  | "LIST_CLEARED_CUSTOMERS"
+  | "TOTAL_CREDIT_PERIOD"
+  | "TOTAL_REPAYMENT_PERIOD"
+  | "RECENT_TRANSACTIONS"
+  | "UNCLEAR";
+
+export interface VoiceQueryResult {
+  kind:
+    | "customer_list"
+    | "period_total"
+    | "recent_transactions"
+    | "customer_balance";
+  title: string;
+  total_amount?: number;
+  count?: number;
+  total_credit?: number;
+  total_repaid?: number;
+  outstanding_balance?: number;
+  customers?: Array<{ name: string; balance: number }>;
+  transactions?: Array<{
+    transaction_id: string;
+    customer_name: string;
+    transaction_type: TransactionType;
+    amount: number;
+  }>;
+}
+
 export interface VoiceInterpretResponse {
-  intent: "ADD_CREDIT" | "ADD_REPAYMENT" | "CHECK_BALANCE" | "UNCLEAR";
+  intent: VoiceIntent;
   transcript: string;
+  normalized_transcript: string;
   language: string;
   customer_id: string | null;
   customer_name: string | null;
   transaction_type: TransactionType | null;
   amount: number | null;
   outstanding_balance: number | null;
+  date_hint: string | null;
+  query_result: VoiceQueryResult | null;
   needs_clarification: boolean;
   clarification_reason: string | null;
   confirmation_prompt: string | null;

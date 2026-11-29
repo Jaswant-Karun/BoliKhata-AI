@@ -180,14 +180,21 @@ export function VoiceWorkspaceView({
         return;
       }
 
-      if (res.intent === "CHECK_BALANCE") {
+      if (
+        res.intent === "CHECK_BALANCE" ||
+        res.intent === "LIST_PENDING_PAYMENTS" ||
+        res.intent === "LIST_CLEARED_CUSTOMERS" ||
+        res.intent === "TOTAL_CREDIT_PERIOD" ||
+        res.intent === "TOTAL_REPAYMENT_PERIOD" ||
+        res.intent === "RECENT_TRANSACTIONS"
+      ) {
         speakSafely(res.spoken_response);
         setHistory((prev) => [
           {
             id: `${Date.now()}`,
             userText: cleaned,
             replyText: res.spoken_response,
-            intent: "CHECK_BALANCE",
+            intent: res.intent,
           },
           ...prev.slice(0, 9),
         ]);
@@ -745,30 +752,126 @@ export function VoiceWorkspaceView({
         </Card>
       )}
 
-      {/* Clarification / Balance Inquiry Response */}
+      {/* Clarification / Balance & BI Query Visual Response */}
       {interpreted && !preview && (
         <Card className="border-cyan-200 bg-cyan-50/40">
-          <CardContent className="p-4 flex items-center justify-between gap-3">
-            <div className="space-y-1">
-              <Badge variant={interpreted.needs_clarification ? "warning" : "cyan"}>
-                {interpreted.intent}
-              </Badge>
-              <p className="text-sm font-medium text-slate-900">
-                {interpreted.spoken_response}
-              </p>
+          <CardContent className="p-4 space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div className="space-y-1">
+                <Badge variant={interpreted.needs_clarification ? "warning" : "cyan"}>
+                  {interpreted.intent}
+                </Badge>
+                <p className="text-sm font-medium text-slate-900">
+                  {interpreted.spoken_response}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => speakSafely(interpreted.spoken_response)}
+                aria-label="Repeat spoken response"
+                className="inline-flex items-center gap-1 rounded-lg border border-cyan-200 bg-white px-2.5 py-1.5 text-xs font-medium text-cyan-800 hover:bg-cyan-50 shrink-0"
+              >
+                <Volume2 className="h-3.5 w-3.5" />
+                Repeat
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => speakSafely(interpreted.spoken_response)}
-              aria-label="Repeat spoken response"
-              className="inline-flex items-center gap-1 rounded-lg border border-cyan-200 bg-white px-2.5 py-1.5 text-xs font-medium text-cyan-800 hover:bg-cyan-50 shrink-0"
-            >
-              <Volume2 className="h-3.5 w-3.5" />
-              Repeat
-            </button>
+
+            {interpreted.query_result && (
+              <div className="rounded-xl border border-cyan-200/80 bg-white p-3.5 space-y-2.5 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-slate-900">
+                    {interpreted.query_result.title}
+                  </span>
+                  {typeof interpreted.query_result.total_amount === "number" && (
+                    <span className="font-mono font-bold text-blue-700">
+                      ₹{interpreted.query_result.total_amount.toLocaleString("en-IN")}
+                    </span>
+                  )}
+                </div>
+
+                {interpreted.query_result.kind === "customer_balance" && (
+                  <div className="grid grid-cols-3 gap-2 text-center pt-1">
+                    <div className="rounded-lg bg-slate-50 p-2">
+                      <p className="text-slate-500">Credit</p>
+                      <p className="font-mono font-semibold text-slate-900">
+                        ₹{(interpreted.query_result.total_credit ?? 0).toLocaleString("en-IN")}
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-slate-50 p-2">
+                      <p className="text-slate-500">Repaid</p>
+                      <p className="font-mono font-semibold text-emerald-700">
+                        ₹{(interpreted.query_result.total_repaid ?? 0).toLocaleString("en-IN")}
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-blue-50 p-2">
+                      <p className="text-blue-700">Due</p>
+                      <p className="font-mono font-bold text-blue-900">
+                        ₹{(interpreted.query_result.outstanding_balance ?? 0).toLocaleString("en-IN")}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {interpreted.query_result.customers &&
+                  interpreted.query_result.customers.length > 0 && (
+                    <div className="space-y-1.5">
+                      {interpreted.query_result.customers.map((c) => (
+                        <div
+                          key={c.name}
+                          className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-1.5"
+                        >
+                          <span className="font-medium text-slate-800">{c.name}</span>
+                          <span className="font-mono font-semibold text-slate-900">
+                            ₹{c.balance.toLocaleString("en-IN")}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                {interpreted.query_result.transactions &&
+                  interpreted.query_result.transactions.length > 0 && (
+                    <div className="space-y-1.5">
+                      {interpreted.query_result.transactions.map((t) => (
+                        <div
+                          key={t.transaction_id}
+                          className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-1.5"
+                        >
+                          <span className="font-medium text-slate-800">
+                            {t.customer_name} · {t.transaction_type}
+                          </span>
+                          <span className="font-mono font-semibold text-slate-900">
+                            ₹{t.amount.toLocaleString("en-IN")}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+              </div>
+            )}
           </CardContent>
         </Card>
       )}
+
+      {/* Quick Voice BI Query Chips */}
+      <div className="flex flex-wrap gap-2">
+        {[
+          "Who has pending payments?",
+          "How much credit did I give today?",
+          "How much repayment did I receive today?",
+          "Show my recent transactions.",
+          "Which customers have cleared their balances?",
+        ].map((q) => (
+          <button
+            key={q}
+            type="button"
+            onClick={() => runInterpretation(q, 1.0)}
+            className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-blue-300 hover:text-blue-700 transition-colors"
+          >
+            {q}
+          </button>
+        ))}
+      </div>
 
       {/* Clearly Labelled Typed-Input Fallback */}
       <Card>

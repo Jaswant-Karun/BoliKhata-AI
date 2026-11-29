@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -6,6 +6,11 @@ VoiceIntent = Literal[
     "ADD_CREDIT",
     "ADD_REPAYMENT",
     "CHECK_BALANCE",
+    "LIST_PENDING_PAYMENTS",
+    "LIST_CLEARED_CUSTOMERS",
+    "TOTAL_CREDIT_PERIOD",
+    "TOTAL_REPAYMENT_PERIOD",
+    "RECENT_TRANSACTIONS",
     "UNCLEAR",
 ]
 
@@ -27,6 +32,7 @@ class VoiceInterpretResponse(BaseModel):
     amount: float | None = None
     outstanding_balance: float | None = None
     date_hint: str | None = None
+    query_result: dict[str, Any] | None = None
     needs_clarification: bool = False
     clarification_reason: str | None = None
     confirmation_prompt: str | None = None
