@@ -1,10 +1,5 @@
-import { VoiceWorkspaceView } from "@/components/app/VoiceWorkspaceView";
+import { MobileHomeView } from "@/components/app/MobileHomeView";
 
 export default function AppHomePage() {
-  return (
-    <VoiceWorkspaceView
-      title="Voice Ledger Home"
-      subtitle="Speak to record credit, repayments, or check any customer's balance."
-    />
-  );
+  return <MobileHomeView />;
 }

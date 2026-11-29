@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import { ToastProvider } from "@/components/ui";
+import { PwaSupport } from "@/components/pwa/PwaSupport";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -15,6 +16,13 @@ const jetbrainsMono = JetBrains_Mono({
   weight: ["400", "500", "600"],
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#2563EB",
+};
+
 export const metadata: Metadata = {
   title: {
     default: "BoliKhata AI — Your Business Ledger. Just by Speaking.",
@@ -22,6 +30,11 @@ export const metadata: Metadata = {
   },
   description:
     "Voice-first credit and repayment management for India's small merchants, kirana shopkeepers, and street vendors.",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "BoliKhata AI",
+  },
   openGraph: {
     title: "BoliKhata AI — Your Business Ledger. Just by Speaking.",
     description:
@@ -42,8 +55,11 @@ export default function RootLayout({
       lang="en"
       className={`${plusJakarta.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-white text-slate-900 flex flex-col">
-        <ToastProvider>{children}</ToastProvider>
+      <body className="min-h-full bg-white text-slate-900 flex flex-col overflow-x-hidden">
+        <ToastProvider>
+          <PwaSupport />
+          {children}
+        </ToastProvider>
       </body>
     </html>
   );
