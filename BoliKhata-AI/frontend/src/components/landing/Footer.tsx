@@ -13,16 +13,20 @@ const WAVE_BARS = [
   16, 12, 10, 12, 14, 16, 12, 10, 12, 10,
 ];
 
+// Dotted India map silhouette coordinates (0 = empty, 1 = dot, 2 = highlighted merchant hub)
 const INDIA_DOT_ROWS = [
-  [0, 0, 0, 1, 1, 0, 0, 0, 0],
-  [0, 0, 1, 1, 1, 1, 0, 0, 0],
-  [0, 1, 1, 2, 1, 1, 1, 0, 0],
-  [1, 1, 1, 1, 2, 1, 1, 2, 1],
-  [0, 1, 2, 1, 1, 1, 2, 1, 0],
-  [0, 0, 1, 1, 2, 1, 1, 0, 0],
-  [0, 0, 0, 1, 1, 2, 0, 0, 0],
-  [0, 0, 0, 0, 1, 1, 0, 0, 0],
-  [0, 0, 0, 0, 2, 0, 0, 0, 0],
+  [0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 1, 1, 2, 1, 1, 0, 0, 0, 0, 0, 0],
+  [0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0],
+  [0, 1, 1, 2, 1, 1, 1, 1, 0, 0, 0, 1, 1, 0],
+  [1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2, 1],
+  [1, 2, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 0],
+  [0, 1, 1, 1, 2, 1, 1, 1, 1, 1, 0, 1, 0, 0],
+  [0, 0, 1, 1, 1, 1, 2, 1, 1, 0, 0, 0, 0, 0],
+  [0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 1, 2, 1, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0],
 ];
 
 export function Footer() {
@@ -117,8 +121,8 @@ export function Footer() {
               </Link>
               <DemoAccessButton
                 label="Explore Live Demo ↗"
-                variant="outline"
-                className="min-h-[48px] rounded-xl px-6 border-slate-700 bg-[#1B1D22] text-white hover:bg-slate-800"
+                variant="ghost"
+                className="min-h-[48px] rounded-xl px-6 border border-slate-600 !bg-[#1B1D22] !text-white hover:!bg-slate-800 hover:!text-white"
               />
             </div>
           </div>
@@ -165,14 +169,14 @@ export function Footer() {
                 {/* Dotted India Map Visual */}
                 <div
                   aria-hidden="true"
-                  className="mx-auto flex flex-col items-center gap-1.5 py-1"
+                  className="mx-auto flex flex-col items-center gap-1 py-1"
                 >
                   {INDIA_DOT_ROWS.map((row, rIdx) => (
-                    <div key={rIdx} className="flex items-center gap-1.5">
+                    <div key={rIdx} className="flex items-center gap-1">
                       {row.map((cell, cIdx) => (
                         <span
                           key={cIdx}
-                          className={`h-2 w-2 rounded-full ${
+                          className={`h-1.5 w-1.5 rounded-full ${
                             cell === 0
                               ? "opacity-0"
                               : cell === 2
@@ -308,18 +312,8 @@ export function Footer() {
           </div>
         </div>
 
-        {/* Giant Editorial Display Statement */}
-        <div className="pt-12 pb-8">
-          <p className="text-5xl sm:text-7xl lg:text-[6.25rem] font-extrabold tracking-tight leading-none text-white">
-            Speak for{" "}
-            <span className="font-serif italic font-normal text-indigo-200">
-              Bharat.
-            </span>
-          </p>
-        </div>
-
         {/* Bottom Legal & Attribution Bar */}
-        <div className="border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+        <div className="mt-10 border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
           <span>BoliKhata AI · Created by Jaswant</span>
           <div className="flex items-center gap-5">
             <Link href="/terms" className="hover:text-white">Terms</Link>
