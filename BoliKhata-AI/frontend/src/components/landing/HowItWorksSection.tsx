@@ -1,69 +1,82 @@
-import { Mic, Sparkles, CheckSquare, Database } from "lucide-react";
-import { Badge, Card, CardContent } from "@/components/ui";
+import { Mic, BrainCircuit, FileCheck2, ShieldCheck } from "lucide-react";
+import { Badge } from "@/components/ui";
 
 const STEPS = [
   {
-    step: "01",
+    step: "1",
     title: "Speak",
     icon: Mic,
+    iconBg: "bg-blue-50 text-blue-600 border-blue-200",
     description:
-      "Tap the microphone and speak naturally, such as 'Add 500 rupees credit to Ravi'.",
+      "Tell BoliKhata AI what you want to record in your language, like 'Add 500 rupees credit to Ravi'.",
   },
   {
-    step: "02",
+    step: "2",
     title: "Understand",
-    icon: Sparkles,
+    icon: BrainCircuit,
+    iconBg: "bg-emerald-50 text-emerald-600 border-emerald-200",
     description:
-      "The interpreter extracts the customer name, transaction type (Credit or Repayment), and amount.",
+      "The interpreter extracts the customer name, transaction type (credit or repayment), and exact amount.",
   },
   {
-    step: "03",
+    step: "3",
     title: "Confirm",
-    icon: CheckSquare,
+    icon: FileCheck2,
+    iconBg: "bg-amber-50 text-amber-600 border-amber-200",
     description:
-      "BoliKhata AI reads the details back by voice and text. Nothing is saved until you confirm.",
+      "Review the parsed details read back by voice and text. Nothing is saved until you confirm.",
   },
   {
-    step: "04",
-    title: "Save",
-    icon: Database,
+    step: "4",
+    title: "Save & Track",
+    icon: ShieldCheck,
+    iconBg: "bg-indigo-50 text-indigo-600 border-indigo-200",
     description:
-      "FastAPI validates the amount and updates the customer's verified MongoDB balance immediately.",
+      "FastAPI validates the entry and updates the customer's MongoDB ledger balance immediately.",
   },
 ];
 
 export function HowItWorksSection() {
   return (
-    <section id="how-it-works" className="bg-white py-16">
-      <div className="mx-auto max-w-6xl px-4 space-y-10">
-        <div className="text-center max-w-2xl mx-auto space-y-2">
+    <section id="how-it-works" className="bg-white py-16 sm:py-20">
+      <div className="mx-auto max-w-6xl px-4 space-y-12">
+        <div className="text-center max-w-2xl mx-auto space-y-2.5">
           <Badge variant="cyan">How It Works</Badge>
-          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
-            Four Simple Steps From Voice to Verified Ledger
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0B1F3A]">
+            How BoliKhata AI Works
           </h2>
           <p className="text-sm sm:text-base text-slate-600">
-            Designed to prevent accidental entries while keeping checkout fast.
+            Four simple steps. One reliable voice-first ledger.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {STEPS.map(({ step, title, icon: Icon, description }) => (
-            <Card key={step} className="relative bg-white">
-              <CardContent className="p-5 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white">
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <span className="font-mono text-xs font-bold text-cyan-700">
-                    STEP {step}
-                  </span>
-                </div>
-                <h3 className="text-base font-semibold text-slate-900">{title}</h3>
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  {description}
-                </p>
-              </CardContent>
-            </Card>
+        <div className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-6">
+          {/* Desktop dotted connector line */}
+          <div
+            aria-hidden="true"
+            className="hidden lg:block absolute top-10 left-[14%] right-[14%] border-t-2 border-dashed border-slate-200"
+          />
+
+          {STEPS.map(({ step, title, icon: Icon, iconBg, description }) => (
+            <div
+              key={step}
+              className="relative flex flex-col items-center text-center space-y-3.5 px-2"
+            >
+              <div
+                className={`relative z-10 flex h-20 w-20 items-center justify-center rounded-full border-2 shadow-sm ${iconBg}`}
+              >
+                <Icon className="h-8 w-8" />
+                <span className="absolute -top-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-[#0B1F3A] text-[11px] font-bold text-white shadow">
+                  {step}
+                </span>
+              </div>
+              <h3 className="text-base font-bold text-[#0B1F3A]">
+                {step}. {title}
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-[240px]">
+                {description}
+              </p>
+            </div>
           ))}
         </div>
       </div>

@@ -2,39 +2,90 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Mic, ArrowRight, CheckCircle2, Volume2 } from "lucide-react";
-import { Badge, Button, Card } from "@/components/ui";
+import {
+  Mic,
+  ArrowUpRight,
+  ArrowDownLeft,
+  ShieldCheck,
+  Volume2,
+  Sparkles,
+  Wifi,
+  BatteryCharging,
+} from "lucide-react";
+import { Badge, Button } from "@/components/ui";
 import { fadeSlideUp } from "@/lib/motion";
+
+const SAMPLE_WAVE_HEIGHTS = [14, 26, 36, 20, 40, 28, 16, 32, 22, 34, 18, 24];
+
+const SAMPLE_TRANSACTIONS = [
+  {
+    name: "Ravi",
+    type: "Credit added",
+    amount: "+₹500",
+    time: "Sample · Today",
+    isCredit: true,
+  },
+  {
+    name: "Suresh",
+    type: "Payment received",
+    amount: "₹300",
+    time: "Sample · Today",
+    isCredit: false,
+  },
+  {
+    name: "Meena",
+    type: "Credit added",
+    amount: "+₹250",
+    time: "Sample · Yesterday",
+    isCredit: true,
+  },
+];
 
 export function HeroSection() {
   return (
-    <section id="product" className="bg-white pt-12 pb-16 sm:pt-16 sm:pb-20">
-      <div className="mx-auto max-w-6xl px-4 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+    <section
+      id="product"
+      className="relative overflow-hidden bg-gradient-to-b from-slate-50/90 via-white to-white pt-10 pb-16 sm:pt-16 sm:pb-24"
+    >
+      {/* Subtle fintech background glows */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 right-0 h-96 w-96 rounded-full bg-cyan-100/50 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-32 -left-24 h-80 w-80 rounded-full bg-blue-100/50 blur-3xl"
+      />
+
+      <div className="relative mx-auto max-w-6xl px-4 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+        {/* Left Copy & CTAs */}
         <motion.div
           variants={fadeSlideUp}
           initial="hidden"
           animate="visible"
           className="lg:col-span-6 space-y-6"
         >
-          <Badge variant="cyan">Voice-First Merchant Khata</Badge>
+          <Badge variant="cyan" className="px-3 py-1 text-xs font-semibold">
+            Voice-First Digital Khata for Indian Merchants
+          </Badge>
 
-          <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-slate-900 leading-[1.12]">
-            Your Business Ledger. Just by Speaking.
+          <h1 className="text-4xl sm:text-5xl lg:text-[3.35rem] font-extrabold tracking-tight text-[#0B1F3A] leading-[1.1]">
+            Your Business Ledger.{" "}
+            <span className="text-blue-600">Just by Speaking.</span>
           </h1>
 
           <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">
-            BoliKhata AI helps Indian kirana shopkeepers, street vendors, and
-            small retail merchants record customer credit and repayments in
-            their own language — with instant voice confirmation and verified
-            digital balances.
+            BoliKhata AI is a multilingual voice-first platform that helps Indian
+            merchants record customer credit, repayments, and daily balances
+            effortlessly — with spoken confirmation before saving.
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-3 pt-1">
+          <div className="flex flex-col sm:flex-row gap-3.5 pt-2">
             <Link href="/auth?mode=register">
               <Button
                 size="lg"
-                className="w-full sm:w-auto"
-                rightIcon={<ArrowRight className="h-4 w-4" />}
+                className="w-full sm:w-auto min-h-[48px] px-6 shadow-md shadow-blue-600/20"
+                leftIcon={<Mic className="h-4 w-4" />}
               >
                 Start for Free
               </Button>
@@ -43,94 +94,191 @@ export function HeroSection() {
               <Button
                 variant="outline"
                 size="lg"
-                className="w-full sm:w-auto"
-                leftIcon={<Mic className="h-4 w-4 text-blue-600" />}
+                className="w-full sm:w-auto min-h-[48px] px-6 bg-white hover:bg-slate-50"
               >
                 Try Voice Demo
               </Button>
             </a>
           </div>
+
+          {/* Honest capability pills (no fabricated metrics or testimonials) */}
+          <div className="pt-4 border-t border-slate-200/80 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-xs sm:text-sm font-medium text-slate-600">
+            <span className="inline-flex items-center gap-2">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+                <Sparkles className="h-3.5 w-3.5" />
+              </span>
+              Made for India
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-cyan-50 text-cyan-700">
+                <Volume2 className="h-3.5 w-3.5" />
+              </span>
+              Voice-First Workflow
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
+                <ShieldCheck className="h-3.5 w-3.5" />
+              </span>
+              Confirm Before Saving
+            </span>
+          </div>
         </motion.div>
 
-        {/* Realistic Product Visual */}
+        {/* Right Smartphone Product Preview */}
         <motion.div
           variants={fadeSlideUp}
           initial="hidden"
           animate="visible"
-          className="lg:col-span-6"
+          className="lg:col-span-6 flex justify-center lg:justify-end"
         >
-          <Card className="border-slate-200 bg-slate-50/70 p-4 sm:p-6 shadow-[var(--bk-shadow-md)] space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-cyan-500" />
-                <span className="text-xs font-semibold text-slate-700">
-                  Live Voice Transaction Flow
-                </span>
-              </div>
-              <Badge variant="primary">English (India)</Badge>
-            </div>
+          <div className="relative w-full max-w-[330px] sm:max-w-[350px]">
+            {/* Outer ambient glow */}
+            <div
+              aria-hidden="true"
+              className="absolute -inset-4 rounded-[3rem] bg-gradient-to-tr from-blue-600/15 via-cyan-400/15 to-transparent blur-2xl"
+            />
 
-            {/* Step 1: Merchant Voice Input */}
-            <div className="rounded-xl border border-slate-200 bg-white p-4 flex items-center gap-3.5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white shadow-sm">
-                <Mic className="h-5 w-5" />
+            {/* Phone Bezel */}
+            <div className="relative rounded-[2.6rem] border-[7px] border-[#0F172A] bg-white shadow-[0_24px_60px_-15px_rgba(11,31,58,0.28)] overflow-hidden">
+              {/* Notch & Status Bar */}
+              <div className="flex items-center justify-between px-6 pt-2.5 pb-1.5 text-[10px] font-semibold text-slate-700 bg-white">
+                <span>9:41</span>
+                <div className="h-4 w-20 rounded-full bg-[#0F172A]" />
+                <div className="flex items-center gap-1 text-slate-600">
+                  <Wifi className="h-3 w-3" />
+                  <BatteryCharging className="h-3.5 w-3.5" />
+                </div>
               </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
-                  Merchant Spoke
-                </p>
-                <p className="text-sm font-semibold text-slate-900">
-                  &ldquo;Add 500 rupees credit to Ravi.&rdquo;
-                </p>
-              </div>
-            </div>
 
-            {/* Step 2: Interpreted & Confirmed */}
-            <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-blue-900">
-                  Interpreted Transaction
-                </span>
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-cyan-800">
-                  <Volume2 className="h-3.5 w-3.5" />
-                  Voice Confirmation
+              {/* App Header */}
+              <div className="px-4 pt-2 pb-3 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-bold text-[#0B1F3A]">BoliKhata AI</p>
+                  <p className="text-[10px] text-slate-500">Demo Preview · Voice Khata</p>
+                </div>
+                <span className="rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-0.5 text-[10px] font-semibold text-cyan-800">
+                  EN / தமிழ்
                 </span>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 rounded-lg bg-white p-3 border border-blue-100 text-center">
-                <div>
-                  <p className="text-[11px] text-slate-500">Customer</p>
-                  <p className="text-sm font-semibold text-slate-900">Ravi</p>
+              {/* Phone Body */}
+              <div className="p-4 space-y-3.5 bg-gradient-to-b from-white to-slate-50/80">
+                {/* Mic Prompt Card */}
+                <div className="rounded-2xl border border-blue-100 bg-gradient-to-b from-blue-50/70 to-white p-3.5 text-center space-y-2.5">
+                  <div className="flex items-center justify-center gap-2">
+                    <div className="flex items-center gap-0.5" aria-hidden="true">
+                      {SAMPLE_WAVE_HEIGHTS.slice(0, 6).map((h, i) => (
+                        <span
+                          key={`l-${i}`}
+                          style={{ height: `${Math.round(h * 0.55)}px` }}
+                          className="w-1 rounded-full bg-cyan-400/80"
+                        />
+                      ))}
+                    </div>
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-600 text-white shadow-md shadow-blue-600/30 ring-4 ring-blue-100">
+                      <Mic className="h-5 w-5" />
+                    </div>
+                    <div className="flex items-center gap-0.5" aria-hidden="true">
+                      {SAMPLE_WAVE_HEIGHTS.slice(6).map((h, i) => (
+                        <span
+                          key={`r-${i}`}
+                          style={{ height: `${Math.round(h * 0.55)}px` }}
+                          className="w-1 rounded-full bg-blue-400/80"
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-semibold text-slate-800">
+                      Tap and speak
+                    </p>
+                    <p className="text-[11px] text-blue-700 font-medium">
+                      &ldquo;Add 500 rupees credit to Ravi&rdquo;
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-[11px] text-slate-500">Type</p>
-                  <p className="text-sm font-semibold text-blue-700">CREDIT</p>
-                </div>
-                <div>
-                  <p className="text-[11px] text-slate-500">Amount</p>
-                  <p className="text-sm font-mono font-bold text-slate-900">₹500</p>
-                </div>
-              </div>
-            </div>
 
-            {/* Step 3: Digital Ledger Update */}
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
-                <div>
-                  <p className="text-xs font-semibold text-emerald-950">
-                    Ledger Updated
+                {/* Today's Summary (Sample) */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <p className="text-[11px] font-semibold text-slate-700">
+                      Today&apos;s Summary
+                    </p>
+                    <span className="text-[9px] font-medium uppercase tracking-wider text-slate-400">
+                      Sample Data
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    <div className="rounded-xl border border-slate-200 bg-white p-2 text-center">
+                      <p className="font-mono text-xs font-bold text-slate-900">
+                        ₹12,500
+                      </p>
+                      <p className="text-[9px] text-slate-500">Credit Given</p>
+                    </div>
+                    <div className="rounded-xl border border-slate-200 bg-white p-2 text-center">
+                      <p className="font-mono text-xs font-bold text-emerald-700">
+                        ₹8,400
+                      </p>
+                      <p className="text-[9px] text-slate-500">Repayments</p>
+                    </div>
+                    <div className="rounded-xl bg-[#0B1F3A] p-2 text-center text-white">
+                      <p className="font-mono text-xs font-bold">₹4,100</p>
+                      <p className="text-[9px] text-cyan-200">Outstanding</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Recent Transactions (Sample) */}
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-semibold text-slate-700">
+                    Recent Transactions
                   </p>
-                  <p className="text-[11px] text-emerald-800">
-                    Ravi&apos;s outstanding balance is now ₹500
-                  </p>
+                  <div className="space-y-1.5">
+                    {SAMPLE_TRANSACTIONS.map((tx) => (
+                      <div
+                        key={tx.name}
+                        className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white px-2.5 py-2"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div
+                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+                              tx.isCredit
+                                ? "bg-blue-50 text-blue-600"
+                                : "bg-emerald-50 text-emerald-600"
+                            }`}
+                          >
+                            {tx.isCredit ? (
+                              <ArrowUpRight className="h-3.5 w-3.5" />
+                            ) : (
+                              <ArrowDownLeft className="h-3.5 w-3.5" />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-[11px] font-semibold text-slate-900 truncate">
+                              {tx.name}
+                            </p>
+                            <p className="text-[9px] text-slate-500 truncate">
+                              {tx.type}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <p
+                            className={`font-mono text-[11px] font-bold ${
+                              tx.isCredit ? "text-blue-700" : "text-emerald-700"
+                            }`}
+                          >
+                            {tx.amount}
+                          </p>
+                          <p className="text-[9px] text-slate-400">{tx.time}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
-              <span className="font-mono text-sm font-bold text-emerald-800">
-                ₹500
-              </span>
             </div>
-          </Card>
+          </div>
         </motion.div>
       </div>
     </section>

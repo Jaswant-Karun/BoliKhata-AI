@@ -1,122 +1,100 @@
-import { BookX, AlertTriangle, Calculator, Smartphone, Mic, Users, ArrowDownLeft, BarChart3 } from "lucide-react";
-import { Card, CardContent, Badge } from "@/components/ui";
+import { CheckCircle2, BookX, Calculator, Clock, Sparkles } from "lucide-react";
+import { Badge, Card, CardContent } from "@/components/ui";
 
-const PROBLEMS = [
+const PAIN_POINTS = [
   {
     icon: BookX,
-    title: "Handwritten Udhaar Notebooks",
-    description:
-      "Paper khatas get torn, smudged, or lost during busy shop hours, making it hard to track who owes what.",
-  },
-  {
-    icon: AlertTriangle,
-    title: "Forgotten Payments",
-    description:
-      "Serving multiple customers at once leads to missed entries and awkward disputes over unpaid balances.",
+    title: "Paper Notebooks Get Lost or Torn",
+    detail: "Handwritten udhaar pages smudge during busy shop hours.",
   },
   {
     icon: Calculator,
-    title: "Manual Calculation Errors",
-    description:
-      "Adding partial repayments and running credit totals by hand causes costly arithmetic mistakes.",
+    title: "Manual Totals Cause Disputes",
+    detail: "Adding partial repayments by hand leads to avoidable errors.",
   },
   {
-    icon: Smartphone,
-    title: "Complex Bookkeeping Apps",
-    description:
-      "Traditional accounting software requires tedious typing, menus, and financial jargon designed for accountants.",
+    icon: Clock,
+    title: "Typing Slows Down Checkout",
+    detail: "Complex accounting apps require forms while customers wait.",
   },
 ];
 
-const SOLUTIONS = [
-  {
-    icon: Mic,
-    title: "Multilingual Voice Transactions",
-    description:
-      "Speak naturally while serving customers. BoliKhata AI extracts customer, type, and amount automatically.",
-  },
-  {
-    icon: Users,
-    title: "Customer Credit Management",
-    description:
-      "Every customer gets a clear, searchable digital ledger with full credit and repayment history.",
-  },
-  {
-    icon: ArrowDownLeft,
-    title: "Validated Repayments",
-    description:
-      "Record partial or full repayments by voice with server-side checks that prevent negative balances.",
-  },
-  {
-    icon: BarChart3,
-    title: "Instant Financial Summaries",
-    description:
-      "Ask 'How much does Ravi owe?' or view total outstanding credit and repayments in seconds.",
-  },
+const MERCHANT_BENEFITS = [
+  "Works in your language — English (India), Tamil/Tanglish, and regional selection",
+  "No typing. No complicated accounting forms.",
+  "Manage customer credit, repayments, and balances effortlessly.",
+  "Works even when your hands are busy at the shop counter.",
 ];
 
 export function ProblemSolutionSection() {
   return (
-    <section className="bg-slate-50/80 border-y border-slate-200/80 py-16">
-      <div className="mx-auto max-w-6xl px-4 space-y-16">
-        {/* Problem */}
-        <div className="space-y-8">
-          <div className="max-w-2xl space-y-2">
-            <Badge variant="warning">The Daily Challenge</Badge>
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
-              Why Paper Khatas &amp; Typing Apps Slow Merchants Down
-            </h2>
-            <p className="text-sm sm:text-base text-slate-600">
-              Small shopkeepers manage dozens of quick credit transactions every
-              day with no time to stop and type into complex spreadsheets.
-            </p>
-          </div>
+    <section className="bg-slate-50/80 border-y border-slate-200/80 py-16 sm:py-20">
+      <div className="mx-auto max-w-6xl px-4 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        {/* Left: Merchant Problem Context Card */}
+        <div className="lg:col-span-6 space-y-4">
+          <Card className="bg-white border-slate-200 shadow-[var(--bk-shadow-md)]">
+            <CardContent className="p-6 sm:p-7 space-y-5">
+              <div className="flex items-center justify-between">
+                <Badge variant="warning">The Daily Shop Challenge</Badge>
+                <span className="text-xs font-medium text-slate-400">
+                  Paper Khata vs Voice Khata
+                </span>
+              </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {PROBLEMS.map(({ icon: Icon, title, description }) => (
-              <Card key={title} className="bg-white">
-                <CardContent className="p-5 space-y-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700 border border-amber-200">
-                    <Icon className="h-5 w-5" />
+              <div className="space-y-3.5">
+                {PAIN_POINTS.map(({ icon: Icon, title, detail }) => (
+                  <div
+                    key={title}
+                    className="flex items-start gap-3.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5"
+                  >
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700 border border-amber-200">
+                      <Icon className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-[#0B1F3A]">
+                        {title}
+                      </p>
+                      <p className="text-xs text-slate-600 mt-0.5">{detail}</p>
+                    </div>
                   </div>
-                  <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    {description}
-                  </p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+                ))}
+              </div>
+
+              <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 flex items-center gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white">
+                  <Sparkles className="h-4 w-4" />
+                </div>
+                <p className="text-xs sm:text-sm font-medium text-blue-950">
+                  BoliKhata AI replaces manual notebooks with spoken entries and
+                  verified digital customer balances.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
-        {/* Solution */}
-        <div className="space-y-8">
-          <div className="max-w-2xl space-y-2">
-            <Badge variant="primary">The BoliKhata AI Solution</Badge>
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
-              Speak Once. Keep Every Rupee Accurate.
-            </h2>
-            <p className="text-sm sm:text-base text-slate-600">
-              A voice-first ledger that confirms every entry aloud before
-              updating your customer balances.
-            </p>
-          </div>
+        {/* Right: Made for India's Hardworking Merchants */}
+        <div className="lg:col-span-6 space-y-6">
+          <Badge variant="primary">Built for Shopkeepers</Badge>
+          <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-[#0B1F3A] leading-tight">
+            Made for India&apos;s Hardworking Merchants
+          </h2>
+          <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+            Whether you run a kirana store, tea stall, pharmacy, or hardware
+            shop, BoliKhata AI keeps every credit and repayment organized without
+            interrupting your customers.
+          </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {SOLUTIONS.map(({ icon: Icon, title, description }) => (
-              <Card key={title} className="bg-white border-blue-100">
-                <CardContent className="p-5 space-y-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 border border-blue-200">
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    {description}
-                  </p>
-                </CardContent>
-              </Card>
+          <ul className="space-y-3.5">
+            {MERCHANT_BENEFITS.map((benefit) => (
+              <li key={benefit} className="flex items-start gap-3">
+                <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
+                <span className="text-sm sm:text-base font-medium text-slate-700">
+                  {benefit}
+                </span>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       </div>
     </section>
