@@ -10,6 +10,8 @@ const NAV_LINKS = [
   { href: "/#features", label: "Features" },
   { href: "/#how-it-works", label: "How It Works" },
   { href: "/#languages", label: "Languages" },
+  { href: "/#merchants", label: "For Merchants" },
+  { href: "/#security", label: "Security" },
   { href: "/#faq", label: "FAQ" },
 ];
 
@@ -18,24 +20,27 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5">
-        <Link href="/" className="rounded-xl focus-visible:outline-none">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5">
+        <Link href="/" className="rounded-xl shrink-0 focus-visible:outline-none">
           <BrandLogo showTagline />
         </Link>
 
-        <nav className="hidden md:flex items-center gap-7" aria-label="Primary public navigation">
+        <nav
+          className="hidden lg:flex items-center gap-5 xl:gap-6"
+          aria-label="Primary public navigation"
+        >
           {NAV_LINKS.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className="text-sm font-medium text-slate-600 transition-colors hover:text-blue-600"
+              className="text-sm font-medium text-slate-600 whitespace-nowrap transition-colors hover:text-blue-600"
             >
               {item.label}
             </Link>
           ))}
         </nav>
 
-        <div className="hidden md:flex items-center gap-3">
+        <div className="hidden lg:flex items-center gap-2.5 shrink-0">
           <Link href="/auth">
             <Button variant="ghost" size="sm" className="text-slate-700 hover:text-slate-900">
               Login
@@ -45,7 +50,7 @@ export function Navbar() {
             <Button
               variant="primary"
               size="sm"
-              className="shadow-sm shadow-blue-600/20"
+              className="rounded-full px-5 shadow-sm shadow-blue-600/20"
             >
               Start for Free
             </Button>
@@ -57,14 +62,14 @@ export function Navbar() {
           onClick={() => setMobileOpen((prev) => !prev)}
           aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
           aria-expanded={mobileOpen}
-          className="md:hidden flex h-11 w-11 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100"
+          className="lg:hidden flex h-11 w-11 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100"
         >
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </div>
 
       {mobileOpen && (
-        <div className="md:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-3 shadow-lg">
+        <div className="lg:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-3 shadow-lg">
           <nav className="flex flex-col gap-1" aria-label="Mobile public navigation">
             {NAV_LINKS.map((item) => (
               <Link

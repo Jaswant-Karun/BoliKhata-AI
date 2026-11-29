@@ -60,7 +60,7 @@ function subscribeNoop() {
 }
 
 interface DemoParsedResult {
-  intent: "CREDIT" | "REPAYMENT" | "BALANCE_INQUIRY" | "CLARIFY";
+  intent: "CREDIT" | "REPAYMENT" | "BALANCE_INQUIRY" | "UNCLEAR";
   customer: string | null;
   amount: string | null;
   summary: string;
@@ -86,15 +86,16 @@ function parseDemoPreview(text: string): DemoParsedResult {
   const lower = text.toLowerCase();
   const amountMatch = lower.match(/(\d+(?:\.\d{1,2})?)/);
   const amount = amountMatch ? amountMatch[1] : null;
-  const customer = extractCustomer(text) || "Ravi";
+  const customer = extractCustomer(text);
 
   if (lower.includes("owe") || lower.includes("balance") || lower.includes("evlo")) {
+    const resolved = customer || "Ravi";
     return {
       intent: "BALANCE_INQUIRY",
-      customer,
+      customer: resolved,
       amount: null,
-      summary: `Balance inquiry detected for ${customer}. Sign in to the Voice Workspace to query live MongoDB balances.`,
-      spoken: `Balance inquiry detected for ${customer}. Sign in to query your live shop ledger.`,
+      summary: `Balance inquiry detected for ${resolved}. Sign in to query your real MongoDB ledger.`,
+      spoken: `Balance inquiry detected for ${resolved}. Sign in to query your shop ledger.`,
       requiresConfirmation: false,
     };
   }
@@ -106,12 +107,13 @@ function parseDemoPreview(text: string): DemoParsedResult {
       lower.includes("received") ||
       lower.includes("koduthan"))
   ) {
+    const resolved = customer || "Ravi";
     return {
       intent: "REPAYMENT",
-      customer,
+      customer: resolved,
       amount,
-      summary: `${customer}'s account will be updated with a ₹${amount} repayment. Should I save this transaction?`,
-      spoken: `${customer}'s account will be updated with ${amount} rupees repayment. Should I save this transaction?`,
+      summary: `Preview: Record ₹${amount} repayment from ${resolved}. Please confirm (demo).`,
+      spoken: `Should I save a repayment of ${amount} rupees from ${resolved}?`,
       requiresConfirmation: true,
     };
   }
@@ -123,22 +125,23 @@ function parseDemoPreview(text: string): DemoParsedResult {
       lower.includes("kadan") ||
       lower.includes("udhaar"))
   ) {
+    const resolved = customer || "Ravi";
     return {
       intent: "CREDIT",
-      customer,
+      customer: resolved,
       amount,
-      summary: `${customer}'s account will be updated with ₹${amount} credit. Should I save this transaction?`,
-      spoken: `${customer}'s account will be updated with ${amount} rupees credit. Should I save this transaction?`,
+      summary: `Preview: Add ₹${amount} credit to ${resolved}. Please confirm (demo).`,
+      spoken: `Should I save ${amount} rupees credit to ${resolved}?`,
       requiresConfirmation: true,
     };
   }
 
   return {
-    intent: "CLARIFY",
+    intent: "UNCLEAR",
     customer: null,
     amount: null,
     summary:
-      "Input unclear. BoliKhata AI never guesses an amount — please repeat with a customer name and rupee amount.",
+      "Input unclear. BoliKhata AI never guesses — please include a customer name and rupee amount.",
     spoken: "Sorry, that was unclear. Please repeat the customer name and amount.",
     requiresConfirmation: false,
   };
@@ -197,7 +200,7 @@ export function InteractiveDemoSection() {
     const Ctor = getSpeechCtor();
     if (!Ctor) {
       setErrorMsg(
-        "Your current browser does not support Web Speech Recognition. Please use Chrome/Edge or test with the sample chips or text box below."
+        "Web Speech Recognition is unavailable in this browser. Use the sample phrases or typed input below."
       );
       return;
     }
@@ -219,15 +222,15 @@ export function InteractiveDemoSection() {
       setIsListening(false);
       if (event.error === "language-not-supported") {
         setErrorMsg(
-          `Your browser speech engine reported that ${selectedLangObj?.name} is not supported on this device.`
+          `Your browser reported that ${selectedLangObj?.name} is not supported on this device.`
         );
       } else if (event.error === "not-allowed") {
         setErrorMsg(
-          "Microphone permission was denied. Allow mic access or use the text input below."
+          "Microphone permission was denied. Allow mic access or use the typed fallback below."
         );
       } else {
         setErrorMsg(
-          `Speech recognition error (${event.error}). Try again or use the text input.`
+          `Speech recognition error (${event.error}). Try again or use the typed fallback.`
         );
       }
     };
@@ -240,28 +243,27 @@ export function InteractiveDemoSection() {
   };
 
   return (
-    <section id="voice-demo" className="bg-white py-16 sm:py-20">
-      <div className="mx-auto max-w-5xl px-4 space-y-8">
+    <section id="voice-demo" className="bg-white py-16 sm:py-24">
+      <div className="mx-auto max-w-6xl px-4 space-y-8">
         <div className="text-center max-w-2xl mx-auto space-y-2.5">
-          <Badge variant="primary">Demonstration Mode</Badge>
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0B1F3A]">
-            See BoliKhata AI in Action
+          <Badge variant="primary">Interactive Product Demo</Badge>
+          <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-[#0B1F3A]">
+            Experience the Voice Workflow Yourself
           </h2>
           <p className="text-sm sm:text-base text-slate-600">
-            Try our interactive browser voice demonstration using your
-            browser&apos;s built-in Web Speech API. Demo actions do not write to a
-            live database.
+            Isolated demonstration mode — test speech recognition or typed
+            commands below. Demo confirmations never write to any merchant&apos;s
+            MongoDB records.
           </p>
         </div>
 
-        {/* Dark Navy Showcase Stage */}
         <div className="rounded-3xl bg-[#0B1F3A] p-5 sm:p-8 shadow-[0_24px_60px_-15px_rgba(11,31,58,0.35)] border border-slate-800 space-y-6 text-white">
-          {/* Controls Header */}
+          {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
             <div className="flex items-center gap-2.5">
               <span className="h-2.5 w-2.5 rounded-full bg-cyan-400" />
               <span className="text-xs font-semibold uppercase tracking-wider text-cyan-300">
-                Interactive Voice Demo · No Live DB Writes
+                Isolated Demo State · Zero Database Writes
               </span>
             </div>
 
@@ -276,69 +278,79 @@ export function InteractiveDemoSection() {
                 options={SUPPORTED_LANGUAGES.map((l) => ({
                   value: l.code,
                   label: `${l.name} (${l.nativeName})`,
-                  hint: l.priorityTested
-                    ? "Priority tested"
-                    : "Browser support varies",
+                  hint: l.priorityTested ? "Priority tested" : "Browser support varies",
                 }))}
               />
             </div>
           </div>
 
-          {/* 3-Column Visual Stage: You say -> Mic -> BoliKhata AI */}
+          {/* 6-Stage Extraction Breakdown */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
-            {/* You Say */}
-            <div className="lg:col-span-5 rounded-2xl border border-slate-700/80 bg-slate-900/80 p-5 space-y-3">
+            {/* 1. Recognized Speech */}
+            <div className="lg:col-span-4 rounded-2xl border border-slate-700/80 bg-slate-900/80 p-5 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-400">You say</span>
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-cyan-300">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  1. Recognized Speech
+                </span>
+                <span className="text-[10px] font-semibold text-cyan-300">
                   {selectedLangObj?.name}
                 </span>
               </div>
-              <p className="text-base sm:text-lg font-semibold text-white min-h-[3.25rem]">
+              <p className="text-sm sm:text-base font-semibold text-white min-h-[3rem]">
                 &ldquo;{transcript}&rdquo;
               </p>
-              <div className="flex items-center gap-1 pt-1" aria-hidden="true">
-                {[10, 18, 28, 16, 24, 32, 14, 26, 20, 14, 22, 12].map((h, idx) => (
-                  <span
-                    key={idx}
-                    style={{ height: `${h}px` }}
-                    className={`w-1 rounded-full ${
-                      isListening ? "bg-cyan-400 animate-pulse" : "bg-blue-500/70"
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
-
-            {/* Center Mic Trigger */}
-            <div className="lg:col-span-2 flex flex-col items-center justify-center gap-2.5 py-2">
               <button
                 type="button"
                 onClick={startVoiceDemo}
                 disabled={isListening}
-                aria-label={isListening ? "Listening for speech" : "Tap to speak demo command"}
-                className={`flex h-20 w-20 items-center justify-center rounded-full text-white transition-all shadow-lg ring-8 ${
+                className={`w-full min-h-[44px] rounded-xl font-semibold text-xs flex items-center justify-center gap-2 transition-colors ${
                   isListening
-                    ? "bg-red-600 ring-red-500/30 scale-105"
-                    : "bg-blue-600 hover:bg-blue-500 ring-blue-500/25"
+                    ? "bg-red-600 text-white"
+                    : "bg-blue-600 hover:bg-blue-500 text-white"
                 }`}
               >
                 {isListening ? (
-                  <MicOff className="h-8 w-8" />
+                  <>
+                    <MicOff className="h-4 w-4" /> Listening...
+                  </>
                 ) : (
-                  <Mic className="h-8 w-8" />
+                  <>
+                    <Mic className="h-4 w-4" /> Speak Command
+                  </>
                 )}
               </button>
-              <span className="text-xs font-medium text-slate-300">
-                {isListening ? "Listening..." : "Tap to Speak"}
-              </span>
             </div>
 
-            {/* BoliKhata AI Response */}
+            {/* 2 & 3. Extracted Customer + Amount */}
+            <div className="lg:col-span-3 rounded-2xl border border-slate-700/80 bg-slate-900/60 p-5 space-y-3">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                2–3. Extracted Entities
+              </span>
+              <div className="space-y-2 text-xs">
+                <div className="flex justify-between rounded-lg bg-slate-800/90 px-3 py-2">
+                  <span className="text-slate-400">Intent</span>
+                  <span className="font-bold text-cyan-300">{demoResult.intent}</span>
+                </div>
+                <div className="flex justify-between rounded-lg bg-slate-800/90 px-3 py-2">
+                  <span className="text-slate-400">Customer</span>
+                  <span className="font-bold text-white">
+                    {demoResult.customer ?? "—"}
+                  </span>
+                </div>
+                <div className="flex justify-between rounded-lg bg-slate-800/90 px-3 py-2">
+                  <span className="text-slate-400">Amount</span>
+                  <span className="font-mono font-bold text-emerald-300">
+                    {demoResult.amount ? `₹${demoResult.amount}` : "—"}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* 4, 5, 6. Preview, Confirm & Simulated Success */}
             <div className="lg:col-span-5 rounded-2xl border border-blue-500/30 bg-slate-900/90 p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-cyan-300">
-                  BoliKhata AI
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
+                  4–6. Preview &amp; Confirmation
                 </span>
                 <button
                   type="button"
@@ -351,7 +363,7 @@ export function InteractiveDemoSection() {
                 </button>
               </div>
 
-              <p className="text-sm text-slate-100 leading-relaxed min-h-[3.25rem]">
+              <p className="text-sm text-slate-100 leading-relaxed min-h-[2.75rem]">
                 {demoResult.summary}
               </p>
 
@@ -360,14 +372,14 @@ export function InteractiveDemoSection() {
                   <button
                     type="button"
                     onClick={() => setDemoConfirmed("confirmed")}
-                    className="flex-1 min-h-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3 py-2 text-xs font-semibold text-white transition-colors"
+                    className="flex-1 min-h-[42px] rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3 py-2 text-xs font-semibold text-white transition-colors"
                   >
-                    Confirm (Demo)
+                    Confirm (Simulated Demo)
                   </button>
                   <button
                     type="button"
                     onClick={() => setDemoConfirmed("cancelled")}
-                    className="flex-1 min-h-[40px] rounded-xl border border-slate-600 bg-slate-800 hover:bg-slate-700 px-3 py-2 text-xs font-semibold text-slate-200 transition-colors"
+                    className="flex-1 min-h-[42px] rounded-xl border border-slate-600 bg-slate-800 hover:bg-slate-700 px-3 py-2 text-xs font-semibold text-slate-200 transition-colors"
                   >
                     Cancel
                   </button>
@@ -375,10 +387,10 @@ export function InteractiveDemoSection() {
               )}
 
               {demoConfirmed === "confirmed" && (
-                <div className="flex items-center justify-between gap-2 rounded-xl bg-emerald-950/70 border border-emerald-700/60 px-3 py-2 text-xs text-emerald-200">
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-emerald-950/70 border border-emerald-700/60 px-3 py-2.5 text-xs text-emerald-200">
                   <span className="inline-flex items-center gap-1.5 font-medium">
                     <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-                    Demo confirmed! Sign up to save real ledger entries.
+                    Simulated demo success! Sign in to save real MongoDB entries.
                   </span>
                   <Link
                     href="/auth?mode=register"
@@ -390,19 +402,19 @@ export function InteractiveDemoSection() {
               )}
 
               {demoConfirmed === "cancelled" && (
-                <div className="flex items-center gap-1.5 rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-xs text-slate-300">
+                <div className="flex items-center gap-1.5 rounded-xl bg-slate-800 border border-slate-700 px-3 py-2.5 text-xs text-slate-300">
                   <XCircle className="h-4 w-4 text-slate-400 shrink-0" />
-                  Cancelled — nothing was saved.
+                  Cancelled — nothing was recorded.
                 </div>
               )}
             </div>
           </div>
 
-          {/* Sample Phrase Chips + Text Fallback */}
+          {/* Sample Chips & Typed Fallback */}
           <div className="space-y-3 pt-2 border-t border-slate-800">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-medium text-slate-400">
-                Try a sample:
+                Sample phrases:
               </span>
               {SAMPLE_PHRASES.map((phrase) => (
                 <button
@@ -421,7 +433,7 @@ export function InteractiveDemoSection() {
                 <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-400" />
                 <span>
                   Web Speech Recognition is unavailable in this browser. Use the
-                  sample buttons above or the text input below.
+                  sample phrases or typed demonstration input below.
                 </span>
               </div>
             )}
@@ -434,7 +446,7 @@ export function InteractiveDemoSection() {
 
             <div className="flex flex-col sm:flex-row gap-2.5 text-slate-900">
               <Input
-                placeholder='Or type a command: "Add 500 rupees credit to Ravi"'
+                placeholder='Typed demo fallback: "Add 500 rupees credit to Ravi"'
                 value={manualText}
                 onChange={(e) => setManualText(e.target.value)}
                 onKeyDown={(e) => {
@@ -448,7 +460,7 @@ export function InteractiveDemoSection() {
                 leftIcon={<Send className="h-4 w-4" />}
                 className="min-h-[44px] shrink-0"
               >
-                Test Command
+                Test Demo
               </Button>
             </div>
           </div>
