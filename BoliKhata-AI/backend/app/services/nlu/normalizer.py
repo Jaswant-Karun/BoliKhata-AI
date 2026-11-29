@@ -33,7 +33,7 @@ def normalize_transcript(raw: str) -> str:
     """Normalize Unicode, currency markers, and comma-formatted numbers."""
     text = unicodedata.normalize("NFKC", raw).strip()
     text = re.sub(r"[₹]", " rupees ", text)
-    text = re.sub(r"\b(?:rs\.?|inr)\b", " rupees ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\b(?:rs|inr)\.?(?=\s|$)", " rupees ", text, flags=re.IGNORECASE)
     # Remove commas inside numbers like 1,500 -> 1500
     text = re.sub(r"(?<=\d),(?=\d)", "", text)
     # Expand shorthand like 2k -> 2000
