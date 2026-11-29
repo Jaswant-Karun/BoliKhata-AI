@@ -1,5 +1,6 @@
 from fastapi import HTTPException, status
-from pymongo.database import Database
+from pymongo import ReturnDocument
+from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 
 from app.core.security import (
@@ -35,11 +36,11 @@ def _to_user_public(doc: dict) -> UserPublic:
     )
 
 
-def _issue_session_tokens(db: Database, user_doc: dict) -> AuthTokenResponse:
+async def _issue_session_tokens(db: AsyncDatabase, user_doc: dict) -> AuthTokenResponse:
     access_token = create_access_token(user_doc["user_id"], user_doc["email"])
     refresh_token, refresh_hash, expires_at = create_refresh_token(user_doc["user_id"])
 
-    db.sessions.insert_one(
+    await db.sessions.insert_one(
         {
             "session_id": generate_id("sess"),
             "user_id": user_doc["user_id"],
@@ -57,8 +58,10 @@ def _issue_session_tokens(db: Database, user_doc: dict) -> AuthTokenResponse:
     )
 
 
-def _write_audit_log(db: Database, merchant_id: str, action: str, details: dict) -> None:
-    db.audit_logs.insert_one(
+async def _write_audit_log(
+    db: AsyncDatabase, merchant_id: str, action: str, details: dict
+) -> None:
+    await db.audit_logs.insert_one(
         {
             "log_id": generate_id("log"),
             "merchant_id": merchant_id,
@@ -71,9 +74,9 @@ def _write_audit_log(db: Database, merchant_id: str, action: str, details: dict)
     )
 
 
-def register_merchant(db: Database, payload: RegisterRequest) -> AuthTokenResponse:
+async def register_merchant(db: AsyncDatabase, payload: RegisterRequest) -> AuthTokenResponse:
     normalized_email = payload.email.strip().lower()
-    if db.users.find_one({"email": normalized_email}):
+    if await db.users.find_one({"email": normalized_email}):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="An account with this email already exists.",
@@ -95,36 +98,42 @@ def register_merchant(db: Database, payload: RegisterRequest) -> AuthTokenRespon
     }
 
     try:
-        db.users.insert_one(user_doc)
+        await db.users.insert_one(user_doc)
     except DuplicateKeyError as exc:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="An account with this email already exists.",
         ) from exc
 
-    _write_audit_log(db, user_doc["user_id"], "MERCHANT_REGISTERED", {"email": normalized_email})
-    return _issue_session_tokens(db, user_doc)
+    await _write_audit_log(
+        db, user_doc["user_id"], "MERCHANT_REGISTERED", {"email": normalized_email}
+    )
+    return await _issue_session_tokens(db, user_doc)
 
 
-def login_merchant(db: Database, payload: LoginRequest) -> AuthTokenResponse:
+async def login_merchant(db: AsyncDatabase, payload: LoginRequest) -> AuthTokenResponse:
     normalized_email = payload.email.strip().lower()
-    user_doc = db.users.find_one({"email": normalized_email})
+    user_doc = await db.users.find_one({"email": normalized_email})
     if not user_doc or not verify_password(payload.password, user_doc["password_hash"]):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password.",
         )
 
-    _write_audit_log(db, user_doc["user_id"], "MERCHANT_LOGIN", {"email": normalized_email})
-    return _issue_session_tokens(db, user_doc)
+    await _write_audit_log(
+        db, user_doc["user_id"], "MERCHANT_LOGIN", {"email": normalized_email}
+    )
+    return await _issue_session_tokens(db, user_doc)
 
 
-def refresh_merchant_session(db: Database, refresh_token: str) -> AuthTokenResponse:
+async def refresh_merchant_session(
+    db: AsyncDatabase, refresh_token: str
+) -> AuthTokenResponse:
     payload = decode_token(refresh_token, expected_type="refresh")
     user_id = payload["sub"]
     token_digest = hash_token(refresh_token)
 
-    session = db.sessions.find_one(
+    session = await db.sessions.find_one(
         {"token_hash": token_digest, "user_id": user_id, "revoked": False}
     )
     if not session:
@@ -133,36 +142,37 @@ def refresh_merchant_session(db: Database, refresh_token: str) -> AuthTokenRespo
             detail="Refresh session is invalid or has been revoked.",
         )
 
-    user_doc = db.users.find_one({"user_id": user_id})
+    user_doc = await db.users.find_one({"user_id": user_id})
     if not user_doc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Merchant account not found.",
         )
 
-    # Rotate refresh token: revoke the old one and issue a fresh pair
-    db.sessions.update_one({"_id": session["_id"]}, {"$set": {"revoked": True}})
-    return _issue_session_tokens(db, user_doc)
+    await db.sessions.update_one({"_id": session["_id"]}, {"$set": {"revoked": True}})
+    return await _issue_session_tokens(db, user_doc)
 
 
-def logout_merchant(db: Database, user_id: str, refresh_token: str | None) -> None:
+async def logout_merchant(
+    db: AsyncDatabase, user_id: str, refresh_token: str | None
+) -> None:
     if refresh_token:
-        db.sessions.update_one(
+        await db.sessions.update_one(
             {"token_hash": hash_token(refresh_token), "user_id": user_id},
             {"$set": {"revoked": True}},
         )
     else:
-        db.sessions.update_many(
+        await db.sessions.update_many(
             {"user_id": user_id, "revoked": False},
             {"$set": {"revoked": True}},
         )
 
 
-def complete_onboarding(
-    db: Database, user_id: str, payload: OnboardingRequest
+async def complete_onboarding(
+    db: AsyncDatabase, user_id: str, payload: OnboardingRequest
 ) -> UserPublic:
     now = utc_now()
-    updated = db.users.find_one_and_update(
+    updated = await db.users.find_one_and_update(
         {"user_id": user_id},
         {
             "$set": {
@@ -174,12 +184,12 @@ def complete_onboarding(
                 "updated_at": now,
             }
         },
-        return_document=True,
+        return_document=ReturnDocument.AFTER,
     )
     if not updated:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
 
-    _write_audit_log(
+    await _write_audit_log(
         db,
         user_id,
         "MERCHANT_ONBOARDED",
@@ -188,8 +198,8 @@ def complete_onboarding(
     return _to_user_public(updated)
 
 
-def update_profile(
-    db: Database, user_id: str, payload: ProfileUpdateRequest
+async def update_profile(
+    db: AsyncDatabase, user_id: str, payload: ProfileUpdateRequest
 ) -> UserPublic:
     updates: dict = {"updated_at": utc_now()}
     if payload.name is not None:
@@ -203,10 +213,10 @@ def update_profile(
     if payload.location is not None:
         updates["location"] = payload.location.strip() or None
 
-    updated = db.users.find_one_and_update(
+    updated = await db.users.find_one_and_update(
         {"user_id": user_id},
         {"$set": updates},
-        return_document=True,
+        return_document=ReturnDocument.AFTER,
     )
     if not updated:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")

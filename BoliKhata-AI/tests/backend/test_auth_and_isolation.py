@@ -1,3 +1,4 @@
+import asyncio
 import os
 import sys
 from pathlib import Path
@@ -12,7 +13,11 @@ sys.path.insert(0, str(BACKEND_DIR))
 os.environ["MONGODB_DB_NAME"] = "bolikhata_ai_test"
 
 from app.core.config import settings  # noqa: E402
-from app.database.mongodb import ensure_indexes, get_database  # noqa: E402
+from app.database.mongodb import (  # noqa: E402
+    close_mongo_client,
+    ensure_collections_and_indexes,
+    get_database,
+)
 from app.main import app  # noqa: E402
 
 settings.mongodb_db_name = "bolikhata_ai_test"
@@ -20,12 +25,18 @@ settings.mongodb_db_name = "bolikhata_ai_test"
 
 @pytest.fixture(scope="module")
 def client():
-    db = get_database()
-    db.client.drop_database("bolikhata_ai_test")
-    ensure_indexes(db)
+    settings.mongodb_db_name = "bolikhata_ai_test"
+
+    async def _reset():
+        db = get_database()
+        await db.client.drop_database("bolikhata_ai_test")
+        await ensure_collections_and_indexes(db)
+        await close_mongo_client()
+
+    asyncio.run(_reset())
     with TestClient(app) as test_client:
         yield test_client
-    db.client.drop_database("bolikhata_ai_test")
+    asyncio.run(_reset())
 
 
 def test_health_with_mongodb(client: TestClient):
@@ -51,8 +62,17 @@ def test_register_and_duplicate_email_prevention(client: TestClient):
     assert data["user"]["onboarding_completed"] is False
 
     # Verify password is hashed in MongoDB (never plaintext)
-    db = get_database()
-    stored = db.users.find_one({"email": "karthik@kirana.in"})
+    async def _check_hash():
+        from pymongo import AsyncMongoClient
+
+        tmp_client = AsyncMongoClient(settings.resolve_mongodb_uri())
+        doc = await tmp_client["bolikhata_ai_test"].users.find_one(
+            {"email": "karthik@kirana.in"}
+        )
+        await tmp_client.close()
+        return doc
+
+    stored = asyncio.run(_check_hash())
     assert stored is not None
     assert stored["password_hash"] != "StrongPassword123"
     assert stored["password_hash"].startswith("$2b$")

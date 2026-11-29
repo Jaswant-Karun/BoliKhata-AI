@@ -60,7 +60,7 @@ function OnboardingForm() {
         title: "Shop Setup Complete",
         description: "Your voice ledger is ready.",
       });
-      router.replace("/workspace");
+      router.replace("/app");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save onboarding.");
     } finally {

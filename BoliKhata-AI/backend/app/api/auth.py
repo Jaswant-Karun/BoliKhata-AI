@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, status
-from pymongo.database import Database
+from pymongo.asynchronous.database import AsyncDatabase
 
 from app.database.mongodb import get_database
 from app.middleware.auth_dep import get_current_merchant
@@ -28,48 +28,54 @@ router = APIRouter(prefix="/auth", tags=["authentication"])
 
 
 @router.post("/register", response_model=AuthTokenResponse, status_code=status.HTTP_201_CREATED)
-def register(payload: RegisterRequest, db: Database = Depends(get_database)) -> AuthTokenResponse:
-    return register_merchant(db, payload)
+async def register(
+    payload: RegisterRequest, db: AsyncDatabase = Depends(get_database)
+) -> AuthTokenResponse:
+    return await register_merchant(db, payload)
 
 
 @router.post("/login", response_model=AuthTokenResponse)
-def login(payload: LoginRequest, db: Database = Depends(get_database)) -> AuthTokenResponse:
-    return login_merchant(db, payload)
+async def login(
+    payload: LoginRequest, db: AsyncDatabase = Depends(get_database)
+) -> AuthTokenResponse:
+    return await login_merchant(db, payload)
 
 
 @router.post("/refresh", response_model=AuthTokenResponse)
-def refresh(payload: RefreshRequest, db: Database = Depends(get_database)) -> AuthTokenResponse:
-    return refresh_merchant_session(db, payload.refresh_token)
+async def refresh(
+    payload: RefreshRequest, db: AsyncDatabase = Depends(get_database)
+) -> AuthTokenResponse:
+    return await refresh_merchant_session(db, payload.refresh_token)
 
 
 @router.post("/logout", response_model=MessageResponse)
-def logout(
+async def logout(
     payload: LogoutRequest,
     merchant: dict = Depends(get_current_merchant),
-    db: Database = Depends(get_database),
+    db: AsyncDatabase = Depends(get_database),
 ) -> MessageResponse:
-    logout_merchant(db, merchant["user_id"], payload.refresh_token)
+    await logout_merchant(db, merchant["user_id"], payload.refresh_token)
     return MessageResponse(message="Logged out successfully.")
 
 
 @router.get("/me", response_model=UserPublic)
-def get_me(merchant: dict = Depends(get_current_merchant)) -> UserPublic:
+async def get_me(merchant: dict = Depends(get_current_merchant)) -> UserPublic:
     return _to_user_public(merchant)
 
 
 @router.post("/onboarding", response_model=UserPublic)
-def onboarding(
+async def onboarding(
     payload: OnboardingRequest,
     merchant: dict = Depends(get_current_merchant),
-    db: Database = Depends(get_database),
+    db: AsyncDatabase = Depends(get_database),
 ) -> UserPublic:
-    return complete_onboarding(db, merchant["user_id"], payload)
+    return await complete_onboarding(db, merchant["user_id"], payload)
 
 
 @router.patch("/profile", response_model=UserPublic)
-def patch_profile(
+async def patch_profile(
     payload: ProfileUpdateRequest,
     merchant: dict = Depends(get_current_merchant),
-    db: Database = Depends(get_database),
+    db: AsyncDatabase = Depends(get_database),
 ) -> UserPublic:
-    return update_profile(db, merchant["user_id"], payload)
+    return await update_profile(db, merchant["user_id"], payload)

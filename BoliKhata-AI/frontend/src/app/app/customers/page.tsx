@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Plus, Search, Users, Phone } from "lucide-react";
 import {
   PageHeader,
@@ -15,37 +15,26 @@ import {
   EmptyState,
   useToast,
 } from "@/components/ui";
+import { useAsyncData } from "@/hooks/useAsyncData";
 import { createCustomer, fetchCustomers } from "@/services/api";
 import { Customer } from "@/types";
 
 export default function AppCustomersPage() {
   const { showToast } = useToast();
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  const [query, setQuery] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const loadFn = useCallback(() => fetchCustomers(), []);
+  const {
+    data: customers,
+    setData: setCustomers,
+    loading,
+    error,
+    reload,
+  } = useAsyncData<Customer[]>(loadFn, []);
 
+  const [query, setQuery] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [newName, setNewName] = useState("");
   const [newPhone, setNewPhone] = useState("");
   const [creating, setCreating] = useState(false);
-
-  const loadCustomers = useCallback(async (search?: string) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await fetchCustomers(search);
-      setCustomers(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load customers.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadCustomers();
-  }, [loadCustomers]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -106,9 +95,7 @@ export default function AppCustomersPage() {
 
       {loading && <LoadingState variant="skeleton" label="Loading customers..." />}
 
-      {!loading && error && (
-        <ErrorState message={error} onRetry={() => loadCustomers(query)} />
-      )}
+      {!loading && error && <ErrorState message={error} onRetry={reload} />}
 
       {!loading && !error && filtered.length === 0 && (
         <EmptyState

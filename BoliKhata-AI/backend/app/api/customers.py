@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
-from pymongo.database import Database
+from pymongo import ReturnDocument
+from pymongo.asynchronous.database import AsyncDatabase
 
 from app.database.mongodb import get_database
 from app.middleware.auth_dep import get_current_merchant
@@ -14,11 +15,16 @@ class CustomerCreateRequest(BaseModel):
     phone: str | None = Field(default=None, max_length=20)
 
 
+class CustomerUpdateRequest(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    phone: str | None = Field(default=None, max_length=20)
+
+
 @router.post("/customers", status_code=status.HTTP_201_CREATED)
-def create_customer(
+async def create_customer(
     payload: CustomerCreateRequest,
     merchant: dict = Depends(get_current_merchant),
-    db: Database = Depends(get_database),
+    db: AsyncDatabase = Depends(get_database),
 ) -> dict:
     now = utc_now()
     doc = {
@@ -33,31 +39,31 @@ def create_customer(
         "created_at": now,
         "updated_at": now,
     }
-    db.customers.insert_one(doc)
+    await db.customers.insert_one(doc)
     doc.pop("_id", None)
     return doc
 
 
 @router.get("/customers")
-def list_customers(
+async def list_customers(
     q: str | None = None,
     merchant: dict = Depends(get_current_merchant),
-    db: Database = Depends(get_database),
+    db: AsyncDatabase = Depends(get_database),
 ) -> list[dict]:
     query: dict = {"merchant_id": merchant["user_id"]}
     if q and q.strip():
         query["normalized_name"] = {"$regex": q.strip().lower()}
     cursor = db.customers.find(query, {"_id": 0}).sort("updated_at", -1)
-    return list(cursor)
+    return await cursor.to_list(length=200)
 
 
 @router.get("/customers/{customer_id}")
-def get_customer(
+async def get_customer(
     customer_id: str,
     merchant: dict = Depends(get_current_merchant),
-    db: Database = Depends(get_database),
+    db: AsyncDatabase = Depends(get_database),
 ) -> dict:
-    customer = db.customers.find_one(
+    customer = await db.customers.find_one(
         {"customer_id": customer_id, "merchant_id": merchant["user_id"]},
         {"_id": 0},
     )
@@ -69,14 +75,59 @@ def get_customer(
     return customer
 
 
+@router.patch("/customers/{customer_id}")
+async def update_customer(
+    customer_id: str,
+    payload: CustomerUpdateRequest,
+    merchant: dict = Depends(get_current_merchant),
+    db: AsyncDatabase = Depends(get_database),
+) -> dict:
+    updates: dict = {"updated_at": utc_now()}
+    if payload.name is not None:
+        updates["name"] = payload.name.strip()
+        updates["normalized_name"] = payload.name.strip().lower()
+    if payload.phone is not None:
+        updates["phone"] = payload.phone.strip() or None
+
+    updated = await db.customers.find_one_and_update(
+        {"customer_id": customer_id, "merchant_id": merchant["user_id"]},
+        {"$set": updates},
+        projection={"_id": 0},
+        return_document=ReturnDocument.AFTER,
+    )
+    if not updated:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Customer not found.",
+        )
+    return updated
+
+
+@router.delete("/customers/{customer_id}", status_code=status.HTTP_200_OK)
+async def delete_customer(
+    customer_id: str,
+    merchant: dict = Depends(get_current_merchant),
+    db: AsyncDatabase = Depends(get_database),
+) -> dict:
+    result = await db.customers.delete_one(
+        {"customer_id": customer_id, "merchant_id": merchant["user_id"]}
+    )
+    if result.deleted_count == 0:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Customer not found.",
+        )
+    return {"deleted": True, "customer_id": customer_id}
+
+
 @router.get("/transactions")
-def list_transactions(
+async def list_transactions(
     customer_id: str | None = None,
     merchant: dict = Depends(get_current_merchant),
-    db: Database = Depends(get_database),
+    db: AsyncDatabase = Depends(get_database),
 ) -> list[dict]:
     query: dict = {"merchant_id": merchant["user_id"]}
     if customer_id:
         query["customer_id"] = customer_id
-    cursor = db.transactions.find(query, {"_id": 0}).sort("created_at", -1).limit(50)
-    return list(cursor)
+    cursor = db.transactions.find(query, {"_id": 0}).sort("transaction_date", -1).limit(50)
+    return await cursor.to_list(length=50)

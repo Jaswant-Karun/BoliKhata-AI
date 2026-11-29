@@ -7,21 +7,29 @@ from app.api.auth import router as auth_router
 from app.api.customers import router as customers_router
 from app.api.health import router as health_router
 from app.core.config import settings
-from app.database.mongodb import ensure_indexes, ping_database
+from app.database.mongodb import (
+    close_mongo_client,
+    connect_with_retry,
+    ensure_collections_and_indexes,
+)
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    if ping_database():
-        ensure_indexes()
-    yield
+    connected = await connect_with_retry()
+    if connected:
+        await ensure_collections_and_indexes()
+    try:
+        yield
+    finally:
+        await close_mongo_client()
 
 
 def create_app() -> FastAPI:
     """Create and configure the FastAPI application instance."""
     app = FastAPI(
         title=settings.app_name,
-        version="0.2.0",
+        version="0.3.0",
         description="Voice-first financial management backend for Indian small merchants.",
         lifespan=lifespan,
     )

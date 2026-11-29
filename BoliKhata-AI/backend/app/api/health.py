@@ -8,9 +8,9 @@ router = APIRouter(tags=["health"])
 
 
 @router.get("/health", response_model=HealthResponse)
-def health_check() -> HealthResponse:
+async def health_check() -> HealthResponse:
     """Return service and MongoDB connectivity status."""
-    db_ok = ping_database()
+    db_ok = await ping_database()
     return HealthResponse(
         status="ok" if db_ok else "degraded",
         service=settings.app_name,

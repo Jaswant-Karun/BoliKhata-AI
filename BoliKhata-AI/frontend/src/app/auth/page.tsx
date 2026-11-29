@@ -62,7 +62,7 @@ function AuthForm() {
           title: "Welcome Back",
           description: `Signed in as ${data.user.name}.`,
         });
-        router.push(data.user.onboarding_completed ? "/workspace" : "/onboarding");
+        router.push(data.user.onboarding_completed ? "/app" : "/onboarding");
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication failed.");
