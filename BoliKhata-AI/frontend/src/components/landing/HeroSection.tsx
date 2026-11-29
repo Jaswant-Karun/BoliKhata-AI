@@ -4,294 +4,286 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   Mic,
+  ArrowRight,
   ArrowUpRight,
-  ArrowDownLeft,
   ShieldCheck,
   Volume2,
-  Sparkles,
+  Users,
+  ReceiptText,
+  BarChart3,
+  Globe,
   Wifi,
   BatteryCharging,
-  Clock,
+  Check,
+  X,
 } from "lucide-react";
-import { Badge, Button } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { DemoAccessButton } from "@/components/DemoAccessButton";
 import { fadeSlideUp } from "@/lib/motion";
 
-const WAVE_BARS = [12, 24, 34, 18, 38, 26, 16, 30, 22, 32, 18, 22];
+const WAVE_BARS = [12, 26, 38, 20, 44, 28, 16, 36, 24, 34, 18, 24];
 
-const RECENT_SAMPLE_ENTRIES = [
-  { name: "Suresh", label: "Repayment received", amount: "₹300", isCredit: false },
-  { name: "Meena", label: "Credit recorded", amount: "+₹250", isCredit: true },
+const LANGUAGE_SCRIPTS = [
+  "தமிழ்",
+  "हिन्दी",
+  "English",
+  "తెలుగు",
+  "ಕನ್ನಡ",
+  "മലയാളം",
+];
+
+const CAPABILITY_STRIP = [
+  { icon: Mic, label: "Voice-First Bookkeeping" },
+  { icon: Users, label: "Customer-Wise Credit" },
+  { icon: ReceiptText, label: "Digital Receipts" },
+  { icon: ShieldCheck, label: "Repayment Tracking" },
+  { icon: BarChart3, label: "Business Insights" },
+  { icon: Globe, label: "Multilingual Interactions" },
 ];
 
 export function HeroSection() {
   return (
-    <section
-      id="product"
-      className="relative overflow-hidden bg-gradient-to-br from-[#EFF7FF] via-[#F7FAFF] to-[#F3F1FF] pt-10 pb-16 sm:pt-16 sm:pb-24 border-b border-slate-200/70"
-    >
-      {/* Subtle pastel ambient glows */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 right-0 h-[26rem] w-[26rem] rounded-full bg-cyan-200/40 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 -left-24 h-80 w-80 rounded-full bg-emerald-100/50 blur-3xl"
-      />
+    <>
+      {/* SECTION 2 — DEEP MIDNIGHT NAVY HERO */}
+      <section
+        id="product"
+        className="relative overflow-hidden bg-gradient-to-br from-[#060E20] via-[#0B1F3A] to-[#0E2954] text-white pt-12 pb-16 sm:pt-16 sm:pb-24"
+      >
+        {/* Subtle financial grid lines & ambient glows */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-20"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, rgba(56,189,248,0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(56,189,248,0.12) 1px, transparent 1px)",
+            backgroundSize: "48px 48px",
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 right-0 h-[28rem] w-[28rem] rounded-full bg-cyan-500/15 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 -left-24 h-80 w-80 rounded-full bg-blue-600/20 blur-3xl"
+        />
 
-      <div className="relative mx-auto max-w-7xl px-4 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
-        {/* Left Copy & CTAs */}
-        <motion.div
-          variants={fadeSlideUp}
-          initial="hidden"
-          animate="visible"
-          className="lg:col-span-6 space-y-6"
-        >
-          <Badge variant="cyan" className="px-3.5 py-1 text-xs font-semibold shadow-xs">
-            Voice-First Digital Khata for Indian Merchants
-          </Badge>
-
-          <h1 className="text-4xl sm:text-5xl lg:text-[3.4rem] font-extrabold tracking-tight text-[#0B1F3A] leading-[1.1]">
-            Your Business Ledger. Just by{" "}
-            <span className="relative inline-block text-blue-600">
-              Speaking.
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 220 18"
-                fill="none"
-                className="absolute -bottom-2 left-0 w-full h-3 text-cyan-500"
-              >
-                <path
-                  d="M3 13C58 4 156 3 217 11"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                  strokeLinecap="round"
-                />
-              </svg>
+        <div className="relative mx-auto max-w-7xl px-4 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+          {/* Left Copy & CTAs */}
+          <motion.div
+            variants={fadeSlideUp}
+            initial="hidden"
+            animate="visible"
+            className="lg:col-span-6 space-y-6"
+          >
+            <span className="inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3.5 py-1 text-xs font-semibold text-cyan-300">
+              <Volume2 className="h-3.5 w-3.5" />
+              Voice-First Digital Khata for India
             </span>
-          </h1>
 
-          <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">
-            Say goodbye to complicated bookkeeping. BoliKhata AI helps small
-            merchants manage udhaar, customer balances and repayments using
-            simple voice interactions in supported Indian languages.
-          </p>
+            <h1 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-extrabold tracking-tight text-white leading-[1.08]">
+              Your Business Ledger.{" "}
+              <span className="block bg-gradient-to-r from-cyan-300 via-sky-300 to-blue-400 bg-clip-text text-transparent">
+                Just by Speaking.
+              </span>
+            </h1>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-2">
-            <Link href="/auth?mode=register">
-              <Button
+            <p className="text-base sm:text-lg text-slate-300 leading-relaxed max-w-xl">
+              Manage customer credit, repayments and everyday business records
+              through simple voice interactions in supported Indian languages.
+            </p>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-1">
+              <Link href="/auth?mode=register">
+                <Button
+                  size="lg"
+                  className="w-full sm:w-auto min-h-[48px] px-7 rounded-full bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-600/30"
+                  rightIcon={<ArrowRight className="h-4 w-4" />}
+                >
+                  Start for Free
+                </Button>
+              </Link>
+              <DemoAccessButton
+                label="Explore Live Demo ↗"
+                variant="outline"
                 size="lg"
-                className="w-full sm:w-auto min-h-[48px] px-7 rounded-full shadow-md shadow-blue-600/25"
-                leftIcon={<Mic className="h-4 w-4" />}
-              >
-                Start for Free
-              </Button>
-            </Link>
-            <DemoAccessButton
-              label="Explore Live Demo"
-              variant="outline"
-              size="lg"
-              className="w-full sm:w-auto min-h-[48px] px-7 rounded-full bg-white/95 hover:bg-white border-blue-200 text-[#0B1F3A]"
-            />
-          </div>
-
-          <div className="pt-4 border-t border-slate-200/80 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-xs sm:text-sm font-medium text-slate-600">
-            <span className="inline-flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-100/80 text-blue-600">
-                <Sparkles className="h-3.5 w-3.5" />
-              </span>
-              Made for India
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-cyan-100/80 text-cyan-700">
-                <Volume2 className="h-3.5 w-3.5" />
-              </span>
-              Spoken Feedback
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100/80 text-emerald-700">
-                <ShieldCheck className="h-3.5 w-3.5" />
-              </span>
-              Confirm Before Saving
-            </span>
-          </div>
-        </motion.div>
-
-        {/* Right Smartphone Product Preview */}
-        <motion.div
-          variants={fadeSlideUp}
-          initial="hidden"
-          animate="visible"
-          className="lg:col-span-6 flex justify-center lg:justify-end"
-        >
-          <div className="relative w-full max-w-[336px] sm:max-w-[360px]">
-            <div
-              aria-hidden="true"
-              className="absolute -inset-6 rounded-[3rem] bg-gradient-to-tr from-blue-500/20 via-cyan-400/20 to-violet-400/20 blur-2xl"
-            />
-
-            {/* Floating balance preview badge */}
-            <div className="hidden sm:flex items-center gap-2.5 absolute -left-16 bottom-24 z-20 rounded-2xl border border-slate-200 bg-white/95 backdrop-blur px-3.5 py-2.5 shadow-lg">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-50 text-blue-700 font-bold text-xs">
-                R
-              </span>
-              <div>
-                <p className="text-[11px] font-bold text-[#0B1F3A]">
-                  Ravi · Sample Balance
-                </p>
-                <p className="text-[10px] text-slate-500">
-                  Current: ₹750 → Projected: ₹1,250
-                </p>
-              </div>
+                className="w-full sm:w-auto min-h-[48px] px-7 rounded-full border-cyan-400/40 bg-white/10 text-white hover:bg-white/20"
+              />
             </div>
 
-            {/* Phone Bezel */}
-            <div className="relative rounded-[2.6rem] border-[7px] border-[#0F172A] bg-white shadow-[0_24px_60px_-15px_rgba(11,31,58,0.28)] overflow-hidden">
-              {/* Status Bar */}
-              <div className="flex items-center justify-between px-6 pt-2.5 pb-1.5 text-[10px] font-semibold text-slate-700 bg-white">
-                <span>9:41</span>
-                <div className="h-4 w-20 rounded-full bg-[#0F172A]" />
-                <div className="flex items-center gap-1 text-slate-600">
-                  <Wifi className="h-3 w-3" />
-                  <BatteryCharging className="h-3.5 w-3.5" />
-                </div>
+            {/* 6 Script Pills */}
+            <div className="pt-4 border-t border-white/10 space-y-2">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                Supported Language Selection
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {LANGUAGE_SCRIPTS.map((script) => (
+                  <span
+                    key={script}
+                    className="rounded-lg border border-white/15 bg-white/5 px-3 py-1 text-xs font-semibold text-slate-200"
+                  >
+                    {script}
+                  </span>
+                ))}
               </div>
+            </div>
+          </motion.div>
 
-              {/* Header */}
-              <div className="px-4 pt-2 pb-2.5 border-b border-slate-100 flex items-center justify-between">
-                <div>
-                  <p className="text-xs font-bold text-[#0B1F3A]">BoliKhata AI</p>
-                  <p className="text-[10px] text-slate-500">
-                    Demo Preview · Never Saved
-                  </p>
-                </div>
-                <span className="rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-0.5 text-[10px] font-semibold text-cyan-800">
-                  EN / தமிழ்
+          {/* Right Dark Fintech Smartphone Mockup */}
+          <motion.div
+            variants={fadeSlideUp}
+            initial="hidden"
+            animate="visible"
+            className="lg:col-span-6 flex justify-center lg:justify-end"
+          >
+            <div className="relative w-full max-w-[340px] sm:max-w-[365px]">
+              <div
+                aria-hidden="true"
+                className="absolute -inset-6 rounded-[3rem] bg-gradient-to-tr from-cyan-500/25 via-blue-500/20 to-violet-500/20 blur-2xl"
+              />
+
+              {/* Floating recent activity pill */}
+              <div className="hidden sm:flex items-center gap-2.5 absolute -left-16 bottom-24 z-20 rounded-2xl border border-cyan-300/30 bg-[#0F2444]/95 backdrop-blur px-3.5 py-2.5 shadow-xl text-white">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-300">
+                  <ArrowUpRight className="h-4 w-4" />
                 </span>
-              </div>
-
-              {/* Phone Body */}
-              <div className="p-4 space-y-3 bg-gradient-to-b from-white to-slate-50/80">
-                {/* Voice Input + Animated Waveform */}
-                <div className="rounded-2xl border border-blue-100 bg-gradient-to-b from-blue-50/80 to-white p-3 text-center space-y-2">
-                  <div className="flex items-center justify-center gap-2">
-                    <div className="flex items-center gap-0.5" aria-hidden="true">
-                      {WAVE_BARS.slice(0, 6).map((h, i) => (
-                        <motion.span
-                          key={`wl-${i}`}
-                          animate={{ scaleY: [0.65, 1.15, 0.7] }}
-                          transition={{
-                            repeat: Infinity,
-                            duration: 1.4,
-                            delay: i * 0.12,
-                          }}
-                          style={{ height: `${Math.round(h * 0.55)}px` }}
-                          className="w-1 origin-center rounded-full bg-cyan-500"
-                        />
-                      ))}
-                    </div>
-                    <div className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-600 text-white shadow-md shadow-blue-600/30 ring-4 ring-blue-100">
-                      <Mic className="h-5 w-5" />
-                    </div>
-                    <div className="flex items-center gap-0.5" aria-hidden="true">
-                      {WAVE_BARS.slice(6).map((h, i) => (
-                        <motion.span
-                          key={`wr-${i}`}
-                          animate={{ scaleY: [0.7, 1.15, 0.65] }}
-                          transition={{
-                            repeat: Infinity,
-                            duration: 1.4,
-                            delay: i * 0.12,
-                          }}
-                          style={{ height: `${Math.round(h * 0.55)}px` }}
-                          className="w-1 origin-center rounded-full bg-blue-500"
-                        />
-                      ))}
-                    </div>
-                  </div>
-                  <p className="text-[11px] font-semibold text-blue-800">
-                    &ldquo;Add 500 rupees credit to Ravi.&rdquo;
+                <div>
+                  <p className="text-[11px] font-bold">Ravi · Sample Balance</p>
+                  <p className="text-[10px] text-cyan-200">
+                    Current ₹750 → ₹1,250
                   </p>
                 </div>
+              </div>
 
-                {/* Transaction Preview Card (Awaiting confirmation) */}
-                <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-3 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                      Transaction Preview
-                    </span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[9px] font-semibold text-amber-800">
-                      <Clock className="h-2.5 w-2.5" />
-                      Awaiting confirmation
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-white p-2 border border-slate-200/80 text-center">
-                    <div>
-                      <p className="text-[10px] font-medium text-slate-600">Customer</p>
-                      <p className="text-xs font-bold text-[#0B1F3A]">Ravi</p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-medium text-slate-600">Transaction</p>
-                      <p className="text-xs font-bold text-blue-700">Credit</p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-medium text-slate-600">Amount</p>
-                      <p className="font-mono text-xs font-bold text-[#0B1F3A]">₹500</p>
-                    </div>
+              {/* Phone Frame */}
+              <div className="relative rounded-[2.6rem] border-[6px] border-slate-700/90 bg-[#081428] shadow-[0_30px_70px_-15px_rgba(0,0,0,0.65)] overflow-hidden">
+                {/* Status bar */}
+                <div className="flex items-center justify-between px-6 pt-3 pb-1.5 text-[10px] font-semibold text-slate-300">
+                  <span>9:41</span>
+                  <div className="h-4 w-20 rounded-full bg-black/70" />
+                  <div className="flex items-center gap-1">
+                    <Wifi className="h-3 w-3" />
+                    <BatteryCharging className="h-3.5 w-3.5" />
                   </div>
                 </div>
 
-                {/* Recent Sample Transactions */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <p className="text-[11px] font-semibold text-slate-700">
-                      Recent Ledger (Sample)
+                {/* App Header */}
+                <div className="px-4 py-2.5 border-b border-white/10 flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-bold text-white">BoliKhata AI</p>
+                    <p className="text-[10px] text-cyan-300">
+                      Demo Preview · Voice Assistant
                     </p>
-                    <span className="text-[10px] font-medium text-slate-500">Demo only</span>
                   </div>
-                  {RECENT_SAMPLE_ENTRIES.map((tx) => (
-                    <div
-                      key={tx.name}
-                      className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white px-2.5 py-2"
-                    >
+                  <span className="rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-0.5 text-[10px] font-semibold text-cyan-200">
+                    English (IN)
+                  </span>
+                </div>
+
+                {/* Listening Stage */}
+                <div className="p-4 space-y-3.5">
+                  <div className="rounded-2xl border border-cyan-400/20 bg-gradient-to-b from-blue-950/90 to-slate-900/90 p-4 text-center space-y-2.5">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-cyan-300">
+                      Listening...
+                    </p>
+                    <div className="flex items-center justify-center gap-2">
+                      <div className="flex items-center gap-0.5" aria-hidden="true">
+                        {WAVE_BARS.slice(0, 6).map((h, i) => (
+                          <motion.span
+                            key={`hl-${i}`}
+                            animate={{ scaleY: [0.6, 1.2, 0.7] }}
+                            transition={{
+                              repeat: Infinity,
+                              duration: 1.3,
+                              delay: i * 0.1,
+                            }}
+                            style={{ height: `${Math.round(h * 0.55)}px` }}
+                            className="w-1 origin-center rounded-full bg-cyan-400"
+                          />
+                        ))}
+                      </div>
+                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg shadow-blue-500/40 ring-4 ring-cyan-400/20">
+                        <Mic className="h-5 w-5" />
+                      </div>
+                      <div className="flex items-center gap-0.5" aria-hidden="true">
+                        {WAVE_BARS.slice(6).map((h, i) => (
+                          <motion.span
+                            key={`hr-${i}`}
+                            animate={{ scaleY: [0.7, 1.2, 0.6] }}
+                            transition={{
+                              repeat: Infinity,
+                              duration: 1.3,
+                              delay: i * 0.1,
+                            }}
+                            style={{ height: `${Math.round(h * 0.55)}px` }}
+                            className="w-1 origin-center rounded-full bg-blue-400"
+                          />
+                        ))}
+                      </div>
+                    </div>
+                    <p className="text-xs font-semibold text-white">
+                      &ldquo;Add 500 rupees credit to Ravi&rdquo;
+                    </p>
+                  </div>
+
+                  {/* White Transaction Preview Card inside Phone */}
+                  <div className="rounded-2xl bg-white p-3.5 text-slate-900 space-y-2.5 shadow-lg">
+                    <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span
-                          className={`flex h-6 w-6 items-center justify-center rounded-full ${
-                            tx.isCredit
-                              ? "bg-blue-50 text-blue-600"
-                              : "bg-emerald-50 text-emerald-600"
-                          }`}
-                        >
-                          {tx.isCredit ? (
-                            <ArrowUpRight className="h-3.5 w-3.5" />
-                          ) : (
-                            <ArrowDownLeft className="h-3.5 w-3.5" />
-                          )}
+                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-700">
+                          R
                         </span>
                         <div>
-                          <p className="text-[11px] font-semibold text-slate-900">
-                            {tx.name}
-                          </p>
-                          <p className="text-[9px] text-slate-500">{tx.label}</p>
+                          <p className="text-xs font-bold text-[#0B1F3A]">Ravi</p>
+                          <p className="text-[10px] text-slate-500">New Credit</p>
                         </div>
                       </div>
-                      <span
-                        className={`font-mono text-[11px] font-bold ${
-                          tx.isCredit ? "text-blue-700" : "text-emerald-700"
-                        }`}
-                      >
-                        {tx.amount}
+                      <span className="font-mono text-sm font-extrabold text-emerald-700">
+                        +₹500
                       </span>
                     </div>
-                  ))}
+
+                    <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-[11px]">
+                      <span className="text-slate-600">Outstanding Balance</span>
+                      <span className="font-mono font-bold text-[#0B1F3A]">
+                        ₹1,250 (Sample)
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 pt-0.5">
+                      <span className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 py-1.5 text-[11px] font-semibold text-slate-600">
+                        <X className="h-3 w-3" /> Cancel
+                      </span>
+                      <span className="inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-600 py-1.5 text-[11px] font-semibold text-white">
+                        <Check className="h-3 w-3" /> Confirm
+                      </span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </motion.div>
-      </div>
-    </section>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* SECTION 3 — PRODUCT CAPABILITY STRIP */}
+      <section className="bg-white border-b border-slate-200/80 py-6">
+        <div className="mx-auto max-w-7xl px-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          {CAPABILITY_STRIP.map(({ icon: Icon, label }) => (
+            <div
+              key={label}
+              className="flex items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-3 hover:border-blue-200 hover:bg-blue-50/40 transition-colors"
+            >
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-600/10 text-blue-700">
+                <Icon className="h-4 w-4" />
+              </div>
+              <span className="text-xs font-semibold text-[#0B1F3A] leading-tight">
+                {label}
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+    </>
   );
 }
