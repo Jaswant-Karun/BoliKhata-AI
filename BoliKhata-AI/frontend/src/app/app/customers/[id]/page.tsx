@@ -10,6 +10,8 @@ import {
   Phone,
   ReceiptText,
   IndianRupee,
+  Bell,
+  Check,
 } from "lucide-react";
 import {
   PageHeader,
@@ -28,10 +30,14 @@ import {
 } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import {
+  approveReminder,
   confirmTransaction,
+  createReminderDraft,
   fetchCustomerLedger,
+  fetchReminders,
   previewTransaction,
   type CustomerLedgerResponse,
+  type ReminderRecord,
   type TransactionPreviewResponse,
 } from "@/services/api";
 import { Transaction, TransactionType } from "@/types";
@@ -78,12 +84,20 @@ export default function CustomerProfilePage() {
   const customerId = params.id;
   const { showToast } = useToast();
 
-  const loadFn = useCallback(
-    () => fetchCustomerLedger(customerId),
-    [customerId]
-  );
-  const { data, loading, error, reload } =
-    useAsyncData<CustomerLedgerResponse | null>(loadFn, null);
+  const loadFn = useCallback(async () => {
+    const [ledger, rem] = await Promise.all([
+      fetchCustomerLedger(customerId),
+      fetchReminders(customerId),
+    ]);
+    return { ledger, reminders: rem };
+  }, [customerId]);
+  const { data, loading, error, reload } = useAsyncData<{
+    ledger: CustomerLedgerResponse;
+    reminders: ReminderRecord[];
+  } | null>(loadFn, null);
+
+  const [draftingReminder, setDraftingReminder] = useState(false);
+  const [approvingId, setApprovingId] = useState<string | null>(null);
 
   const [txModalOpen, setTxModalOpen] = useState(false);
   const [txType, setTxType] = useState<TransactionType>("CREDIT");
@@ -186,7 +200,50 @@ export default function CustomerProfilePage() {
     );
   }
 
-  const { customer, transactions } = data;
+  const { customer, transactions } = data.ledger;
+  const reminders = data.reminders;
+
+  const handleDraftReminder = async () => {
+    setDraftingReminder(true);
+    try {
+      await createReminderDraft(customer.customer_id);
+      await reload();
+      showToast({
+        variant: "info",
+        title: "Reminder Draft Created",
+        description: "Review and approve the draft before marking it sent.",
+      });
+    } catch (err) {
+      showToast({
+        variant: "error",
+        title: "Draft Failed",
+        description: err instanceof Error ? err.message : "Could not draft reminder.",
+      });
+    } finally {
+      setDraftingReminder(false);
+    }
+  };
+
+  const handleApproveReminder = async (id: string) => {
+    setApprovingId(id);
+    try {
+      await approveReminder(id);
+      await reload();
+      showToast({
+        variant: "success",
+        title: "Reminder Approved",
+        description: "Merchant approval recorded.",
+      });
+    } catch (err) {
+      showToast({
+        variant: "error",
+        title: "Approval Failed",
+        description: err instanceof Error ? err.message : "Could not approve.",
+      });
+    } finally {
+      setApprovingId(null);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -266,6 +323,70 @@ export default function CustomerProfilePage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Optional Payment Reminder Drafts (Requires Merchant Approval) */}
+      {(customer.outstanding_balance > 0 || reminders.length > 0) && (
+        <Card>
+          <CardContent className="p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Bell className="h-4 w-4 text-blue-600" />
+                <h2 className="text-sm font-semibold text-slate-900">
+                  Payment Reminder Drafts
+                </h2>
+              </div>
+              {customer.outstanding_balance > 0 && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  loading={draftingReminder}
+                  onClick={handleDraftReminder}
+                >
+                  Create Reminder Draft
+                </Button>
+              )}
+            </div>
+
+            {reminders.length === 0 ? (
+              <p className="text-xs text-slate-500">
+                No reminder drafts yet. Drafts require your explicit approval
+                before being marked approved.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {reminders.map((rem) => (
+                  <div
+                    key={rem.notification_id}
+                    className="rounded-xl border border-slate-200 bg-slate-50 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <Badge variant={rem.approved_by_merchant ? "success" : "warning"}>
+                          {rem.approved_by_merchant ? "APPROVED" : "PENDING APPROVAL"}
+                        </Badge>
+                        <span className="text-slate-400">
+                          {new Date(rem.created_at).toLocaleDateString("en-IN")}
+                        </span>
+                      </div>
+                      <p className="text-slate-700">{rem.message}</p>
+                    </div>
+                    {!rem.approved_by_merchant && (
+                      <Button
+                        size="sm"
+                        loading={approvingId === rem.notification_id}
+                        onClick={() => handleApproveReminder(rem.notification_id)}
+                        leftIcon={<Check className="h-3.5 w-3.5" />}
+                      >
+                        Approve
+                      </Button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Chronological Transaction History */}
       <div className="space-y-3">

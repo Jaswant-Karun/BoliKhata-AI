@@ -54,10 +54,11 @@ async def list_transactions(
     transaction_type: str | None = None,
     start_date: datetime | None = None,
     end_date: datetime | None = None,
+    q: str | None = None,
     limit: int = Query(default=50, ge=1, le=200),
     merchant: dict = Depends(get_current_merchant),
     db: AsyncDatabase = Depends(get_database),
 ):
     return await TransactionService(db).list_transactions(
-        merchant["user_id"], customer_id, transaction_type, start_date, end_date, limit
+        merchant["user_id"], customer_id, transaction_type, start_date, end_date, q, limit
     )

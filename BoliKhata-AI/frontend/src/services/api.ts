@@ -33,13 +33,32 @@ export interface CustomerLedgerResponse {
   transactions: Transaction[];
 }
 
+export interface PeriodSummary {
+  credit_total: number;
+  repayment_total: number;
+  transaction_count: number;
+}
+
 export interface BusinessSummaryResponse {
   total_outstanding_credit: number;
   total_repaid: number;
   total_credit_issued: number;
   customer_count: number;
   transaction_count: number;
+  daily_summary: PeriodSummary;
+  weekly_summary: PeriodSummary;
   recent_transactions: Transaction[];
+}
+
+export interface ReminderRecord {
+  notification_id: string;
+  customer_id: string;
+  customer_name: string;
+  amount: number;
+  message: string;
+  status: "PENDING" | "SENT" | "FAILED";
+  approved_by_merchant: boolean;
+  created_at: string;
 }
 
 async function parseApiError(res: Response, fallback: string): Promise<string> {
@@ -138,10 +157,12 @@ export async function fetchTransactions(filters?: {
   transactionType?: TransactionType | "";
   startDate?: string;
   endDate?: string;
+  q?: string;
 }): Promise<Transaction[]> {
   const params = new URLSearchParams();
   if (filters?.customerId) params.set("customer_id", filters.customerId);
   if (filters?.transactionType) params.set("transaction_type", filters.transactionType);
+  if (filters?.q?.trim()) params.set("q", filters.q.trim());
   if (filters?.startDate) params.set("start_date", new Date(filters.startDate).toISOString());
   if (filters?.endDate) {
     const end = new Date(filters.endDate);
@@ -177,6 +198,58 @@ export async function fetchBusinessSummary(): Promise<BusinessSummaryResponse> {
   const res = await authFetch("/api/v1/reports/summary");
   if (!res.ok) {
     throw new Error(await parseApiError(res, "Failed to load business summary."));
+  }
+  return res.json();
+}
+
+export async function downloadLedgerCsv(): Promise<void> {
+  const res = await authFetch("/api/v1/reports/export.csv");
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, "Failed to export CSV."));
+  }
+  const csvText = await res.text();
+  const blob = new Blob([csvText], { type: "text/csv;charset=utf-8;" });
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "bolikhata-ledger.csv";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.URL.revokeObjectURL(url);
+}
+
+export async function fetchReminders(customerId?: string): Promise<ReminderRecord[]> {
+  const qs = customerId ? `?customer_id=${encodeURIComponent(customerId)}` : "";
+  const res = await authFetch(`/api/v1/reminders${qs}`);
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, "Failed to load reminders."));
+  }
+  return res.json();
+}
+
+export async function createReminderDraft(
+  customerId: string
+): Promise<ReminderRecord> {
+  const res = await authFetch("/api/v1/reminders/draft", {
+    method: "POST",
+    body: JSON.stringify({ customer_id: customerId }),
+  });
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, "Failed to create reminder draft."));
+  }
+  return res.json();
+}
+
+export async function approveReminder(
+  notificationId: string
+): Promise<ReminderRecord> {
+  const res = await authFetch(
+    `/api/v1/reminders/${encodeURIComponent(notificationId)}/approve`,
+    { method: "POST" }
+  );
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, "Failed to approve reminder."));
   }
   return res.json();
 }

@@ -261,8 +261,9 @@ class TransactionService:
         transaction_type: str | None = None,
         start_date: datetime | None = None,
         end_date: datetime | None = None,
+        search_text: str | None = None,
         limit: int = 50,
     ) -> list[dict]:
         return await self.transactions.list_for_merchant(
-            merchant_id, customer_id, transaction_type, start_date, end_date, limit
+            merchant_id, customer_id, transaction_type, start_date, end_date, search_text, limit
         )

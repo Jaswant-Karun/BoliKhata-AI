@@ -70,6 +70,7 @@ class TransactionRepository:
         transaction_type: str | None = None,
         start_date: datetime | None = None,
         end_date: datetime | None = None,
+        search_text: str | None = None,
         limit: int = 50,
     ) -> list[dict]:
         query: dict = {"merchant_id": merchant_id}
@@ -77,6 +78,9 @@ class TransactionRepository:
             query["customer_id"] = customer_id
         if transaction_type:
             query["transaction_type"] = transaction_type
+        if search_text and search_text.strip():
+            pattern = {"$regex": search_text.strip(), "$options": "i"}
+            query["$or"] = [{"customer_name": pattern}, {"description": pattern}]
         if start_date or end_date:
             date_filter: dict = {}
             if start_date:

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { ReceiptText, RotateCcw } from "lucide-react";
+import { ReceiptText, RotateCcw, Search } from "lucide-react";
 import {
   PageHeader,
   DataTable,
@@ -26,6 +26,7 @@ import { Customer, Transaction, TransactionType } from "@/types";
 
 export default function AppTransactionsPage() {
   const { showToast } = useToast();
+  const [searchText, setSearchText] = useState("");
   const [customerId, setCustomerId] = useState("");
   const [txType, setTxType] = useState<TransactionType | "">("");
   const [startDate, setStartDate] = useState("");
@@ -45,8 +46,9 @@ export default function AppTransactionsPage() {
         transactionType: txType || undefined,
         startDate: startDate || undefined,
         endDate: endDate || undefined,
+        q: searchText || undefined,
       }),
-    [customerId, txType, startDate, endDate]
+    [customerId, txType, startDate, endDate, searchText]
   );
   const {
     data: transactions,
@@ -155,6 +157,13 @@ export default function AppTransactionsPage() {
       <PageHeader
         title="Transactions"
         description="Immutable chronological ledger with filtering and safe reversal."
+      />
+
+      <Input
+        placeholder="Search by customer name or note..."
+        value={searchText}
+        onChange={(e) => setSearchText(e.target.value)}
+        leftIcon={<Search className="h-4 w-4" />}
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">

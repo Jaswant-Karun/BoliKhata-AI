@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends
+from fastapi.responses import PlainTextResponse
 from pymongo.asynchronous.database import AsyncDatabase
 
 from app.database.mongodb import get_database
@@ -15,3 +16,16 @@ async def get_business_summary(
     db: AsyncDatabase = Depends(get_database),
 ):
     return await ReportService(db).get_summary(merchant["user_id"])
+
+
+@router.get("/export.csv")
+async def export_reports_csv(
+    merchant: dict = Depends(get_current_merchant),
+    db: AsyncDatabase = Depends(get_database),
+):
+    csv_content = await ReportService(db).export_csv(merchant["user_id"])
+    return PlainTextResponse(
+        content=csv_content,
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="bolikhata-ledger.csv"'},
+    )
