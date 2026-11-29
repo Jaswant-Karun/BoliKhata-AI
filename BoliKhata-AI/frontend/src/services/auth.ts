@@ -1,7 +1,11 @@
 import { AuthTokenResponse, BusinessCategory, LanguageCode, MerchantUser } from "@/types";
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:8000";
+  (
+    process.env.NEXT_PUBLIC_API_BASE_URL ||
+    process.env.NEXT_PUBLIC_API_URL ||
+    "http://localhost:8000"
+  ).replace(/\/$/, "");
 
 const ACCESS_TOKEN_KEY = "bolikhata_access_token";
 const REFRESH_TOKEN_KEY = "bolikhata_refresh_token";

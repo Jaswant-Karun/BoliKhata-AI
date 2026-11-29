@@ -35,9 +35,9 @@ def create_app() -> FastAPI:
         title=settings.app_name,
         version="1.0.0",
         description="Voice-first financial management backend for Indian small merchants.",
-        docs_url="/docs",
-        redoc_url="/redoc",
-        openapi_url="/openapi.json",
+        docs_url="/docs" if settings.app_env != "production" else None,
+        redoc_url="/redoc" if settings.app_env != "production" else None,
+        openapi_url="/openapi.json" if settings.app_env != "production" else None,
         lifespan=lifespan,
     )
 
@@ -52,6 +52,9 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    # Root health & readiness probes (/health, /ready)
+    app.include_router(health_router)
 
     # Versioned API (/api/v1/*)
     app.include_router(api_v1_router)

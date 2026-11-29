@@ -19,6 +19,7 @@ async def health_check() -> HealthResponse:
 
 
 @router.get("/health/ready", response_model=HealthResponse, summary="Database readiness check")
+@router.get("/ready", response_model=HealthResponse, summary="Database readiness check alias")
 async def readiness_check() -> HealthResponse:
     db_ok = await ping_database()
     if not db_ok:
