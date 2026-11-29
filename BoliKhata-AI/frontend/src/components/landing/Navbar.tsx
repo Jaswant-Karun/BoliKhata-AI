@@ -2,19 +2,21 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { BrandLogo, Button } from "@/components/ui";
 
 const NAV_LINKS = [
-  { href: "#product", label: "Product" },
-  { href: "#features", label: "Features" },
-  { href: "#how-it-works", label: "How It Works" },
-  { href: "#languages", label: "Languages" },
-  { href: "#faq", label: "FAQ" },
+  { href: "/features", label: "Features" },
+  { href: "/how-it-works", label: "How It Works" },
+  { href: "/languages", label: "Languages" },
+  { href: "/about", label: "About" },
+  { href: "/#faq", label: "FAQ" },
 ];
 
 export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const pathname = usePathname();
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur">
@@ -23,16 +25,23 @@ export function Navbar() {
           <BrandLogo />
         </Link>
 
-        <nav className="hidden md:flex items-center gap-6" aria-label="Landing navigation">
-          {NAV_LINKS.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              className="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors"
-            >
-              {item.label}
-            </a>
-          ))}
+        <nav className="hidden md:flex items-center gap-6" aria-label="Primary public navigation">
+          {NAV_LINKS.map((item) => {
+            const active = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`text-sm font-medium transition-colors ${
+                  active
+                    ? "text-blue-600 font-semibold"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
         </nav>
 
         <div className="hidden md:flex items-center gap-2.5">
@@ -61,17 +70,24 @@ export function Navbar() {
 
       {mobileOpen && (
         <div className="md:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-3">
-          <nav className="flex flex-col gap-2" aria-label="Mobile landing navigation">
-            {NAV_LINKS.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileOpen(false)}
-                className="min-h-[40px] flex items-center rounded-xl px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
-              >
-                {item.label}
-              </a>
-            ))}
+          <nav className="flex flex-col gap-1.5" aria-label="Mobile public navigation">
+            {NAV_LINKS.map((item) => {
+              const active = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  className={`min-h-[44px] flex items-center rounded-xl px-3 text-sm font-medium ${
+                    active
+                      ? "bg-blue-50 text-blue-700"
+                      : "text-slate-700 hover:bg-slate-50"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
           </nav>
           <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
             <Link href="/auth" onClick={() => setMobileOpen(false)}>

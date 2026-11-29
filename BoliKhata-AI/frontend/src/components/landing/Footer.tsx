@@ -18,16 +18,16 @@ export function Footer() {
             Product
           </h3>
           <ul className="space-y-2 text-xs text-slate-600">
-            <li><a href="#product" className="hover:text-slate-900">Overview</a></li>
-            <li><a href="#features" className="hover:text-slate-900">Features</a></li>
-            <li><a href="#how-it-works" className="hover:text-slate-900">How It Works</a></li>
-            <li><a href="#voice-demo" className="hover:text-slate-900">Voice Demo</a></li>
+            <li><Link href="/features" className="hover:text-slate-900">Features</Link></li>
+            <li><Link href="/how-it-works" className="hover:text-slate-900">How It Works</Link></li>
+            <li><Link href="/languages" className="hover:text-slate-900">Languages</Link></li>
+            <li><Link href="/about" className="hover:text-slate-900">About</Link></li>
           </ul>
         </div>
 
         <div className="space-y-2.5">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-900">
-            Documentation &amp; App
+            App &amp; Documentation
           </h3>
           <ul className="space-y-2 text-xs text-slate-600">
             <li><Link href="/workspace" className="hover:text-slate-900">Voice Workspace</Link></li>

@@ -16,9 +16,20 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "BoliKhata AI — Your Business Ledger. Just by Speaking.",
+  title: {
+    default: "BoliKhata AI — Your Business Ledger. Just by Speaking.",
+    template: "%s | BoliKhata AI",
+  },
   description:
     "Voice-first credit and repayment management for India's small merchants, kirana shopkeepers, and street vendors.",
+  openGraph: {
+    title: "BoliKhata AI — Your Business Ledger. Just by Speaking.",
+    description:
+      "Manage customer credit and repayments using natural speech in English and regional Indian languages.",
+    type: "website",
+    locale: "en_IN",
+    siteName: "BoliKhata AI",
+  },
 };
 
 export default function RootLayout({
