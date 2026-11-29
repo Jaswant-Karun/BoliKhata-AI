@@ -1,47 +1,8 @@
-import re
-
 from pymongo.asynchronous.database import AsyncDatabase
 
 from app.repositories.customer_repo import CustomerRepository
 from app.schemas.voice import VoiceInterpretRequest, VoiceInterpretResponse
-
-CREDIT_KEYWORDS = ("credit", "add", "udhaar", "udhar", "kadan", "baki", "give", "gave")
-REPAYMENT_KEYWORDS = ("repay", "repayment", "paid", "pay", "received", "returned", "thiruppi", "koduthan")
-BALANCE_KEYWORDS = ("owe", "owes", "balance", "how much", "evlo", "total", "kitna")
-
-
-def _extract_amount(text: str) -> float | None:
-    matches = re.findall(r"\b(\d+(?:\.\d{1,2})?)\b", text)
-    if len(matches) != 1:
-        # Never guess if zero or multiple ambiguous numbers appear
-        return None
-    val = float(matches[0])
-    return val if val > 0 else None
-
-
-def _extract_customer_name(text: str, existing_names: list[str]) -> str | None:
-    lower = text.lower()
-    # 1. Prefer matching an existing merchant customer name
-    for name in sorted(existing_names, key=len, reverse=True):
-        if re.search(rf"\b{re.escape(name.lower())}\b", lower):
-            return name
-
-    # 2. Pattern-based extraction for new customer names (English & Tanglish)
-    patterns = [
-        r"\bto\s+([A-Za-z]{2,30})\b",
-        r"\bfrom\s+([A-Za-z]{2,30})\b",
-        r"\bfor\s+([A-Za-z]{2,30})\b",
-        r"\bdoes\s+([A-Za-z]{2,30})\s+owe\b",
-        r"^([A-Za-z]{2,30})\s+(?:paid|ku|balance|owes|owe)\b",
-    ]
-    stopwords = {"rupees", "rs", "inr", "credit", "repayment", "add", "much", "balance"}
-    for pat in patterns:
-        match = re.search(pat, text, flags=re.IGNORECASE)
-        if match:
-            candidate = match.group(1).strip()
-            if candidate.lower() not in stopwords:
-                return candidate.title()
-    return None
+from app.services.nlu.intent_parser import parse_merchant_utterance
 
 
 class VoiceService:
@@ -54,106 +15,86 @@ class VoiceService:
         self, merchant_id: str, payload: VoiceInterpretRequest
     ) -> VoiceInterpretResponse:
         transcript = payload.transcript.strip()
-        lower = transcript.lower()
+        merchant_customers = await self.customers.list_for_merchant(merchant_id)
+        existing_names = [c["name"] for c in merchant_customers]
 
-        if payload.confidence is not None and payload.confidence < 0.45:
+        parsed = parse_merchant_utterance(
+            raw_transcript=transcript,
+            existing_names=existing_names,
+            confidence=payload.confidence,
+        )
+
+        if parsed.needs_clarification or parsed.intent == "UNCLEAR":
             return VoiceInterpretResponse(
                 intent="UNCLEAR",
                 transcript=transcript,
+                normalized_transcript=parsed.normalized_transcript,
                 language=payload.language,
+                customer_name=parsed.customer_name,
+                transaction_type=parsed.transaction_type,  # type: ignore[arg-type]
+                amount=parsed.amount,
+                date_hint=parsed.date_hint,
                 needs_clarification=True,
-                clarification_reason="Low speech recognition confidence.",
-                spoken_response="Sorry, I could not hear that clearly. Please repeat your request.",
+                clarification_reason=parsed.clarification_reason,
+                spoken_response=parsed.clarification_prompt
+                or "Sorry, I did not understand. Please repeat.",
             )
 
-        merchant_customers = await self.customers.list_for_merchant(merchant_id)
-        existing_names = [c["name"] for c in merchant_customers]
-        customer_name = _extract_customer_name(transcript, existing_names)
         matched_customer = (
-            await self.customers.get_by_name(merchant_id, customer_name)
-            if customer_name
+            await self.customers.get_by_name(merchant_id, parsed.customer_name)
+            if parsed.customer_name
             else None
         )
 
-        # Balance inquiry
-        if any(kw in lower for kw in BALANCE_KEYWORDS):
-            if not customer_name:
-                return VoiceInterpretResponse(
-                    intent="UNCLEAR",
-                    transcript=transcript,
-                    language=payload.language,
-                    needs_clarification=True,
-                    clarification_reason="Customer name not recognized.",
-                    spoken_response="Which customer's balance would you like to check?",
-                )
+        if parsed.intent == "CHECK_BALANCE":
             if not matched_customer:
                 return VoiceInterpretResponse(
                     intent="CHECK_BALANCE",
                     transcript=transcript,
+                    normalized_transcript=parsed.normalized_transcript,
                     language=payload.language,
-                    customer_name=customer_name,
+                    customer_name=parsed.customer_name,
                     outstanding_balance=0.0,
-                    spoken_response=f"I could not find {customer_name} in your ledger.",
+                    date_hint=parsed.date_hint,
+                    spoken_response=f"I could not find {parsed.customer_name} in your ledger.",
                 )
             bal = matched_customer["outstanding_balance"]
             return VoiceInterpretResponse(
                 intent="CHECK_BALANCE",
                 transcript=transcript,
+                normalized_transcript=parsed.normalized_transcript,
                 language=payload.language,
                 customer_id=matched_customer["customer_id"],
                 customer_name=matched_customer["name"],
                 outstanding_balance=bal,
+                date_hint=parsed.date_hint,
                 spoken_response=f"{matched_customer['name']} currently owes {bal:g} rupees.",
             )
 
-        # Transaction intent (CREDIT or REPAYMENT)
-        is_repayment = any(kw in lower for kw in REPAYMENT_KEYWORDS)
-        is_credit = any(kw in lower for kw in CREDIT_KEYWORDS)
-        amount = _extract_amount(transcript)
+        # ADD_CREDIT or ADD_REPAYMENT
+        assert parsed.amount is not None
+        assert parsed.customer_name is not None
+        assert parsed.transaction_type is not None
 
-        if (is_credit or is_repayment) and (amount is None or not customer_name):
-            return VoiceInterpretResponse(
-                intent="UNCLEAR",
-                transcript=transcript,
-                language=payload.language,
-                customer_name=customer_name,
-                amount=amount,
-                needs_clarification=True,
-                clarification_reason="Missing or ambiguous customer name or amount.",
-                spoken_response="Please repeat clearly with both the customer name and the exact rupee amount.",
-            )
-
-        if is_repayment and amount is not None and customer_name:
-            return VoiceInterpretResponse(
-                intent="ADD_REPAYMENT",
-                transcript=transcript,
-                language=payload.language,
-                customer_id=matched_customer["customer_id"] if matched_customer else None,
-                customer_name=matched_customer["name"] if matched_customer else customer_name,
-                transaction_type="REPAYMENT",
-                amount=amount,
-                confirmation_prompt=f"Confirm repayment of {amount:g} rupees from {customer_name}?",
-                spoken_response=f"I heard a repayment of {amount:g} rupees from {customer_name}. Please confirm to save.",
-            )
-
-        if is_credit and amount is not None and customer_name:
-            return VoiceInterpretResponse(
-                intent="ADD_CREDIT",
-                transcript=transcript,
-                language=payload.language,
-                customer_id=matched_customer["customer_id"] if matched_customer else None,
-                customer_name=matched_customer["name"] if matched_customer else customer_name,
-                transaction_type="CREDIT",
-                amount=amount,
-                confirmation_prompt=f"Confirm adding {amount:g} rupees credit to {customer_name}?",
-                spoken_response=f"I heard {amount:g} rupees credit for {customer_name}. Please confirm to save.",
-            )
+        resolved_name = (
+            matched_customer["name"] if matched_customer else parsed.customer_name
+        )
+        action_word = (
+            "repayment from" if parsed.transaction_type == "REPAYMENT" else "credit to"
+        )
+        prompt = f"Confirm {parsed.amount:g} rupees {action_word} {resolved_name}?"
+        spoken = f"I heard {parsed.amount:g} rupees {action_word} {resolved_name}. Please confirm to save."
 
         return VoiceInterpretResponse(
-            intent="UNCLEAR",
+            intent=parsed.intent,  # type: ignore[arg-type]
             transcript=transcript,
+            normalized_transcript=parsed.normalized_transcript,
             language=payload.language,
-            needs_clarification=True,
-            clarification_reason="Could not determine transaction intent.",
-            spoken_response="Sorry, I did not understand. Try saying: Add 500 rupees credit to Ravi.",
+            customer_id=matched_customer["customer_id"] if matched_customer else None,
+            customer_name=resolved_name,
+            transaction_type=parsed.transaction_type,  # type: ignore[arg-type]
+            amount=parsed.amount,
+            date_hint=parsed.date_hint,
+            confirmation_prompt=prompt,
+            spoken_response=spoken,
         )

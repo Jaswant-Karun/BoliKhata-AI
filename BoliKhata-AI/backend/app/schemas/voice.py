@@ -19,12 +19,14 @@ class VoiceInterpretRequest(BaseModel):
 class VoiceInterpretResponse(BaseModel):
     intent: VoiceIntent
     transcript: str
+    normalized_transcript: str
     language: str
     customer_id: str | None = None
     customer_name: str | None = None
     transaction_type: Literal["CREDIT", "REPAYMENT"] | None = None
     amount: float | None = None
     outstanding_balance: float | None = None
+    date_hint: str | None = None
     needs_clarification: bool = False
     clarification_reason: str | None = None
     confirmation_prompt: str | None = None
