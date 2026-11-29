@@ -111,6 +111,7 @@ export function VoiceWorkspaceView({
   const [editingPreview, setEditingPreview] = useState(false);
   const [editCustomerName, setEditCustomerName] = useState("");
   const [editAmount, setEditAmount] = useState("");
+  const [lastReceiptToken, setLastReceiptToken] = useState<string | null>(null);
 
   const [history, setHistory] = useState<HistoryItem[]>([]);
 
@@ -337,6 +338,7 @@ export function VoiceWorkspaceView({
       setInterpreted(null);
       voice.setFinalTranscript("");
       setTypedInput("");
+      setLastReceiptToken(saved.receipt_token ?? null);
       window.dispatchEvent(new Event("bolikhata:ledger-updated"));
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Failed to save transaction.";
@@ -662,6 +664,32 @@ export function VoiceWorkspaceView({
         </div>
       )}
 
+      {/* TrustLoop Digital Receipt Ready Banner */}
+      {lastReceiptToken && (
+        <Card className="border-emerald-200 bg-emerald-50/70">
+          <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="text-xs text-emerald-950 space-y-0.5">
+              <p className="font-bold">TrustLoop Digital Receipt Generated</p>
+              <p className="text-emerald-800">
+                Share the verification link or QR code with your customer for acknowledgement.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <Link href={`/receipt/${lastReceiptToken}`} target="_blank">
+                <Button size="sm" variant="primary">
+                  Open Receipt
+                </Button>
+              </Link>
+              <Link href="/app/trustloop">
+                <Button size="sm" variant="outline" className="bg-white">
+                  TrustLoop
+                </Button>
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* New Customer Confirmation Prompt (STEP 9) */}
       {preview && awaitingCreateCustomer && (
         <Card className="border-amber-300 bg-amber-50/60 shadow-[var(--bk-shadow-md)]">
@@ -714,6 +742,13 @@ export function VoiceWorkspaceView({
                 <p className="text-sm text-slate-700">
                   {preview.confirmation_prompt}
                 </p>
+
+                {preview.duplicate_warning && (
+                  <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-medium text-amber-900">
+                    <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                    <span>{preview.duplicate_warning}</span>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 rounded-xl bg-white p-3.5 border border-blue-100">
                   <div>

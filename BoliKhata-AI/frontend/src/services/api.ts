@@ -23,6 +23,7 @@ export interface TransactionPreviewResponse {
   current_balance: number;
   projected_balance: number;
   confirmation_prompt: string;
+  duplicate_warning?: string | null;
 }
 
 export interface TransactionConfirmResponse {
@@ -30,6 +31,8 @@ export interface TransactionConfirmResponse {
   customer_balance: number;
   idempotent_replay: boolean;
   spoken_confirmation: string;
+  receipt_id?: string | null;
+  receipt_token?: string | null;
 }
 
 export interface CustomerLedgerResponse {
@@ -271,6 +274,216 @@ export async function approveReminder(
   );
   if (!res.ok) {
     throw new Error(await parseApiError(res, "Failed to approve reminder."));
+  }
+  return res.json();
+}
+
+export type ReceiptStatus =
+  | "AWAITING_ACK"
+  | "ACKNOWLEDGED"
+  | "DISPUTED"
+  | "REVOKED"
+  | "EXPIRED";
+
+export interface ReceiptRecord {
+  receipt_id: string;
+  receipt_token: string;
+  transaction_id: string;
+  transaction_reference: string;
+  merchant_business_name: string;
+  customer_id: string;
+  customer_name: string;
+  transaction_type: TransactionType;
+  amount: number;
+  previous_balance: number;
+  updated_balance: number;
+  status: ReceiptStatus;
+  acknowledgement_note: string | null;
+  acknowledged_at: string | null;
+  dispute_reason: string | null;
+  disputed_at: string | null;
+  resolution_note: string | null;
+  resolved_at: string | null;
+  expires_at: string;
+  created_at: string;
+}
+
+export interface PublicReceipt {
+  receipt_token: string;
+  transaction_reference: string;
+  merchant_business_name: string;
+  customer_name: string;
+  transaction_type: TransactionType;
+  amount: number;
+  previous_balance: number;
+  updated_balance: number;
+  status: ReceiptStatus;
+  acknowledgement_note: string | null;
+  acknowledged_at: string | null;
+  dispute_reason: string | null;
+  disputed_at: string | null;
+  disclaimer: string;
+  expires_at: string;
+  created_at: string;
+}
+
+export interface CustomerReconciliationItem {
+  customer_id: string;
+  customer_name: string;
+  total_credit: number;
+  total_repaid: number;
+  outstanding_balance: number;
+  acknowledged_count: number;
+  pending_ack_count: number;
+  disputed_count: number;
+}
+
+export interface TrustLoopSummary {
+  awaiting_count: number;
+  acknowledged_count: number;
+  disputed_count: number;
+  revoked_or_expired_count: number;
+  receipts: ReceiptRecord[];
+  customer_reconciliation: CustomerReconciliationItem[];
+}
+
+export async function fetchTrustLoop(
+  statusFilter?: string,
+  customerId?: string
+): Promise<TrustLoopSummary> {
+  const params = new URLSearchParams();
+  if (statusFilter && statusFilter !== "ALL") params.set("status_filter", statusFilter);
+  if (customerId) params.set("customer_id", customerId);
+  const qs = params.toString() ? `?${params.toString()}` : "";
+  const res = await authFetch(`/api/v1/trustloop${qs}`);
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, "Failed to load TrustLoop summary."));
+  }
+  return res.json();
+}
+
+export async function generateReceiptForTransaction(
+  transactionId: string
+): Promise<ReceiptRecord> {
+  const res = await authFetch(
+    `/api/v1/trustloop/receipts/${encodeURIComponent(transactionId)}`,
+    { method: "POST" }
+  );
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, "Failed to generate receipt."));
+  }
+  return res.json();
+}
+
+export async function revokeTrustLoopReceipt(
+  receiptId: string
+): Promise<ReceiptRecord> {
+  const res = await authFetch(
+    `/api/v1/trustloop/receipts/${encodeURIComponent(receiptId)}/revoke`,
+    { method: "POST" }
+  );
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, "Failed to revoke receipt link."));
+  }
+  return res.json();
+}
+
+export async function resolveTrustLoopDispute(
+  receiptId: string,
+  resolutionNote: string
+): Promise<ReceiptRecord> {
+  const res = await authFetch(
+    `/api/v1/trustloop/receipts/${encodeURIComponent(receiptId)}/resolve`,
+    {
+      method: "POST",
+      body: JSON.stringify({ resolution_note: resolutionNote }),
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, "Failed to resolve dispute."));
+  }
+  return res.json();
+}
+
+export async function fetchPublicReceipt(token: string): Promise<PublicReceipt> {
+  const res = await fetch(
+    `${API_BASE_URL}/api/v1/trustloop/public/${encodeURIComponent(token)}`
+  );
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, "Receipt not found or invalid."));
+  }
+  return res.json();
+}
+
+export async function acknowledgePublicReceipt(
+  token: string,
+  note?: string
+): Promise<PublicReceipt> {
+  const res = await fetch(
+    `${API_BASE_URL}/api/v1/trustloop/public/${encodeURIComponent(token)}/acknowledge`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ note: note || null }),
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, "Could not acknowledge receipt."));
+  }
+  return res.json();
+}
+
+export async function disputePublicReceipt(
+  token: string,
+  reason: string
+): Promise<PublicReceipt> {
+  const res = await fetch(
+    `${API_BASE_URL}/api/v1/trustloop/public/${encodeURIComponent(token)}/dispute`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason }),
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, "Could not submit discrepancy report."));
+  }
+  return res.json();
+}
+
+export interface PulseInsight {
+  id: string;
+  severity: "info" | "positive" | "warning";
+  title: string;
+  explanation: string;
+  supporting_metric: string;
+}
+
+export interface DuplicateCandidate {
+  customer_name: string;
+  transaction_type: TransactionType;
+  amount: number;
+  first_transaction_id: string;
+  second_transaction_id: string;
+  minutes_apart: number;
+}
+
+export interface BusinessPulse {
+  today_credit: number;
+  today_repaid: number;
+  yesterday_repaid: number;
+  total_outstanding: number;
+  pending_customers_count: number;
+  disputed_receipts_count: number;
+  pending_ack_count: number;
+  insights: PulseInsight[];
+  duplicate_candidates: DuplicateCandidate[];
+}
+
+export async function fetchBusinessPulse(): Promise<BusinessPulse> {
+  const res = await authFetch("/api/v1/reports/pulse");
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, "Failed to load Business Pulse."));
   }
   return res.json();
 }

@@ -14,6 +14,7 @@ import {
   LogOut,
   MoreHorizontal,
   RotateCcw,
+  ShieldCheck,
   Sparkles,
   X,
 } from "lucide-react";
@@ -29,6 +30,7 @@ const SIDEBAR_ITEMS = [
   { href: "/app/customers", label: "Customers", icon: Users },
   { href: "/app/ledger", label: "Ledger", icon: BookOpen },
   { href: "/app/transactions", label: "History", icon: ReceiptText },
+  { href: "/app/trustloop", label: "TrustLoop", icon: ShieldCheck },
   { href: "/app/reports", label: "Reports", icon: BarChart3 },
   { href: "/app/settings", label: "Settings", icon: Settings },
 ];
@@ -318,6 +320,14 @@ function WorkspaceShellInner({ children }: { children: React.ReactNode }) {
               >
                 <Mic className="h-4 w-4 text-blue-600" />
                 Voice Assistant
+              </Link>
+              <Link
+                href="/app/trustloop"
+                onClick={() => setMoreOpen(false)}
+                className="min-h-[44px] flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50"
+              >
+                <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                TrustLoop &amp; Receipts
               </Link>
               <Link
                 href="/app/reports"

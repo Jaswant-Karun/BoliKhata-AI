@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException, status
 from pymongo.asynchronous.database import AsyncDatabase
@@ -6,6 +6,7 @@ from pymongo.asynchronous.database import AsyncDatabase
 from app.repositories.audit_repo import AuditRepository
 from app.repositories.customer_repo import CustomerRepository
 from app.repositories.transaction_repo import TransactionRepository
+from app.services.trustloop_service import TrustLoopService
 from app.schemas.transaction import (
     TransactionConfirmRequest,
     TransactionConfirmResponse,
@@ -18,9 +19,32 @@ from app.schemas.transaction import (
 
 class TransactionService:
     def __init__(self, db: AsyncDatabase):
+        self.db = db
         self.customers = CustomerRepository(db)
         self.transactions = TransactionRepository(db)
         self.audit = AuditRepository(db)
+        self.trustloop = TrustLoopService(db)
+
+    async def _check_duplicate_warning(
+        self, merchant_id: str, customer_id: str | None, tx_type: str, amount: float
+    ) -> str | None:
+        if not customer_id:
+            return None
+        cutoff = datetime.now(timezone.utc) - timedelta(minutes=10)
+        recent = await self.transactions.list_for_merchant(
+            merchant_id,
+            customer_id=customer_id,
+            transaction_type=tx_type,
+            start_date=cutoff,
+            limit=10,
+        )
+        for tx in recent:
+            if not tx.get("reversed_by_transaction_id") and float(tx["amount"]) == amount:
+                return (
+                    f"A similar ₹{amount:g} {tx_type.lower()} transaction for "
+                    f"{tx['customer_name']} was recorded recently. Would you like to review it?"
+                )
+        return None
 
     async def _resolve_customer(
         self, merchant_id: str, customer_id: str | None, customer_name: str | None
@@ -59,6 +83,9 @@ class TransactionService:
                     detail=f"Repayment of ₹{amount:g} exceeds outstanding balance of ₹{customer['outstanding_balance']:g}.",
                 )
             projected = round(customer["outstanding_balance"] - amount, 2)
+            dup_warning = await self._check_duplicate_warning(
+                merchant_id, customer["customer_id"], "REPAYMENT", amount
+            )
             return TransactionPreviewResponse(
                 valid=True,
                 customer_id=customer["customer_id"],
@@ -69,11 +96,15 @@ class TransactionService:
                 current_balance=customer["outstanding_balance"],
                 projected_balance=projected,
                 confirmation_prompt=f"Confirm repayment of {amount:g} rupees from {customer['name']}? New balance will be {projected:g} rupees.",
+                duplicate_warning=dup_warning,
             )
 
         current = customer["outstanding_balance"] if customer else 0.0
         name = customer["name"] if customer else (payload.customer_name or "").strip()
         projected = round(current + amount, 2)
+        dup_warning = await self._check_duplicate_warning(
+            merchant_id, customer["customer_id"] if customer else None, "CREDIT", amount
+        )
         return TransactionPreviewResponse(
             valid=True,
             customer_id=customer["customer_id"] if customer else None,
@@ -84,6 +115,7 @@ class TransactionService:
             current_balance=current,
             projected_balance=projected,
             confirmation_prompt=f"Confirm adding {amount:g} rupees credit to {name}? New balance will be {projected:g} rupees.",
+            duplicate_warning=dup_warning,
         )
 
     async def confirm(
@@ -116,6 +148,7 @@ class TransactionService:
                     )
                 customer = await self.customers.create(merchant_id, payload.customer_name)
 
+            previous_balance = float(customer["outstanding_balance"])
             updated_customer = await self.customers.apply_credit_atomic(
                 merchant_id, customer["customer_id"], amount
             )
@@ -125,6 +158,7 @@ class TransactionService:
                     status_code=status.HTTP_404_NOT_FOUND,
                     detail="Cannot record repayment for an unknown customer.",
                 )
+            previous_balance = float(customer["outstanding_balance"])
             updated_customer = await self.customers.apply_repayment_atomic(
                 merchant_id, customer["customer_id"], amount
             )
@@ -163,11 +197,27 @@ class TransactionService:
         )
         await self.audit.record_notification(merchant_id, "VOICE", spoken, "SENT")
 
+        merchant_doc = await self.db.users.find_one({"user_id": merchant_id}, {"_id": 0})
+        business_name = (
+            (merchant_doc.get("business_name") or merchant_doc.get("name"))
+            if merchant_doc
+            else "BoliKhata Merchant"
+        )
+        receipt_doc = await self.trustloop.create_receipt_for_transaction(
+            merchant_id=merchant_id,
+            merchant_business_name=business_name,
+            transaction_doc=tx_doc,
+            previous_balance=previous_balance,
+            updated_balance=updated_customer["outstanding_balance"],
+        )
+
         return TransactionConfirmResponse(
             transaction=TransactionResponse(**tx_doc),
             customer_balance=updated_customer["outstanding_balance"],
             idempotent_replay=False,
             spoken_confirmation=spoken,
+            receipt_id=receipt_doc["receipt_id"],
+            receipt_token=receipt_doc["receipt_token"],
         )
 
     async def reverse_transaction(
