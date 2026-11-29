@@ -3,104 +3,587 @@
 import { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Mic, MicOff, Users, BookOpen, BarChart3, MessageSquare } from "lucide-react";
-import { Badge, Card, CardContent, Button } from "@/components/ui";
+import {
+  Mic,
+  Square,
+  Pause,
+  Play,
+  RotateCcw,
+  Volume2,
+  Send,
+  AlertTriangle,
+  CheckCircle2,
+  X,
+  Users,
+  BookOpen,
+  BarChart3,
+} from "lucide-react";
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  Dropdown,
+  Input,
+  useToast,
+} from "@/components/ui";
 import { useAuth } from "@/hooks/useAuth";
+import { useLanguage } from "@/hooks/useLanguage";
+import { useVoiceEngine } from "@/hooks/useVoiceEngine";
 import { SUPPORTED_LANGUAGES } from "@/lib/languages";
+import {
+  confirmTransaction,
+  previewTransaction,
+  type TransactionPreviewResponse,
+} from "@/services/api";
+import {
+  interpretVoice,
+  speakText,
+  type VoiceInterpretResponse,
+} from "@/services/voice";
+import { LanguageCode } from "@/types";
+
+interface HistoryItem {
+  id: string;
+  userText: string;
+  replyText: string;
+  intent: string;
+}
+
+function formatDuration(sec: number): string {
+  const m = Math.floor(sec / 60)
+    .toString()
+    .padStart(2, "0");
+  const s = (sec % 60).toString().padStart(2, "0");
+  return `${m}:${s}`;
+}
 
 export function VoiceWorkspaceView({
   title = "Voice Assistant",
-  subtitle = "Tap the microphone and speak naturally to record credit, repayments, or check balances.",
+  subtitle = "Speak naturally to record credit, repayments, or check customer balances.",
 }: {
   title?: string;
   subtitle?: string;
 }) {
   const { user } = useAuth();
-  const [isListening, setIsListening] = useState(false);
+  const { language, setLanguage } = useLanguage();
+  const { showToast } = useToast();
 
-  const activeLang = SUPPORTED_LANGUAGES.find(
-    (l) => l.code === user?.preferred_language
+  const activeLanguage: LanguageCode =
+    user?.preferred_language ?? language ?? "en-IN";
+
+  const voice = useVoiceEngine(activeLanguage);
+
+  const [typedInput, setTypedInput] = useState("");
+  const [interpreting, setInterpreting] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+
+  const [interpreted, setInterpreted] = useState<VoiceInterpretResponse | null>(
+    null
   );
+  const [preview, setPreview] = useState<TransactionPreviewResponse | null>(null);
+  const [idempotencyKey, setIdempotencyKey] = useState("");
+  const [flowError, setFlowError] = useState<string | null>(null);
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+
+  const runInterpretation = async (transcriptText: string, conf?: number) => {
+    const cleaned = transcriptText.trim();
+    if (!cleaned) {
+      setFlowError("No speech transcript to interpret. Please speak or type a command.");
+      return;
+    }
+
+    setInterpreting(true);
+    setFlowError(null);
+    setPreview(null);
+
+    try {
+      const res = await interpretVoice({
+        transcript: cleaned,
+        language: activeLanguage,
+        confidence: conf,
+      });
+      setInterpreted(res);
+
+      if (res.needs_clarification || res.intent === "UNCLEAR") {
+        speakText(res.spoken_response, activeLanguage);
+        setHistory((prev) => [
+          {
+            id: `${Date.now()}`,
+            userText: cleaned,
+            replyText: res.spoken_response,
+            intent: "UNCLEAR",
+          },
+          ...prev.slice(0, 7),
+        ]);
+        return;
+      }
+
+      if (res.intent === "CHECK_BALANCE") {
+        speakText(res.spoken_response, activeLanguage);
+        setHistory((prev) => [
+          {
+            id: `${Date.now()}`,
+            userText: cleaned,
+            replyText: res.spoken_response,
+            intent: "CHECK_BALANCE",
+          },
+          ...prev.slice(0, 7),
+        ]);
+        return;
+      }
+
+      if (
+        (res.intent === "ADD_CREDIT" || res.intent === "ADD_REPAYMENT") &&
+        res.transaction_type &&
+        res.amount &&
+        res.customer_name
+      ) {
+        const prevData = await previewTransaction({
+          customer_id: res.customer_id ?? undefined,
+          customer_name: res.customer_name,
+          transaction_type: res.transaction_type,
+          amount: res.amount,
+          description: `Voice: "${cleaned}"`,
+        });
+        setPreview(prevData);
+        setIdempotencyKey(
+          typeof crypto !== "undefined" && "randomUUID" in crypto
+            ? crypto.randomUUID()
+            : `voice-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+        );
+        speakText(prevData.confirmation_prompt, activeLanguage);
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Could not process command.";
+      setFlowError(msg);
+      speakText(msg, activeLanguage);
+    } finally {
+      setInterpreting(false);
+    }
+  };
+
+  const handleStopAndInterpret = () => {
+    const captured = voice.combinedTranscript;
+    voice.stop();
+    if (captured.trim()) {
+      runInterpretation(captured, voice.confidence ?? undefined);
+    }
+  };
+
+  const handleConfirmSave = async () => {
+    if (!preview) return;
+    setConfirming(true);
+    setFlowError(null);
+    try {
+      const saved = await confirmTransaction({
+        customer_id: preview.customer_id ?? undefined,
+        customer_name: preview.customer_name,
+        transaction_type: preview.transaction_type,
+        amount: preview.amount,
+        description: `Voice: "${voice.combinedTranscript || typedInput || "Confirmed entry"}"`,
+        idempotency_key: idempotencyKey,
+      });
+
+      speakText(saved.spoken_confirmation, activeLanguage);
+      showToast({
+        variant: "success",
+        title: "Ledger Updated",
+        description: saved.spoken_confirmation,
+      });
+
+      setHistory((prev) => [
+        {
+          id: saved.transaction.transaction_id,
+          userText: voice.combinedTranscript || typedInput || preview.customer_name,
+          replyText: saved.spoken_confirmation,
+          intent: preview.transaction_type,
+        },
+        ...prev.slice(0, 7),
+      ]);
+
+      setPreview(null);
+      setInterpreted(null);
+      voice.setFinalTranscript("");
+      setTypedInput("");
+    } catch (err) {
+      setFlowError(err instanceof Error ? err.message : "Failed to save transaction.");
+    } finally {
+      setConfirming(false);
+    }
+  };
+
+  const isListening = voice.status === "listening";
+  const isPaused = voice.status === "paused";
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
             {title}
           </h1>
           <p className="text-sm text-slate-500">{subtitle}</p>
         </div>
-        {activeLang && <Badge variant="cyan">{activeLang.name}</Badge>}
+
+        <div className="w-full sm:w-64">
+          <Dropdown
+            value={activeLanguage}
+            onChange={(val) => setLanguage(val as LanguageCode)}
+            options={SUPPORTED_LANGUAGES.map((l) => ({
+              value: l.code,
+              label: l.name,
+              hint: l.priorityTested ? "Priority tested" : "Browser-dependent",
+            }))}
+          />
+        </div>
       </div>
 
-      {/* Central Microphone Card */}
-      <Card className="p-8 flex flex-col items-center text-center space-y-6 shadow-[var(--bk-shadow-md)]">
-        <div className="space-y-1">
-          <p className="text-sm font-semibold text-slate-800">
-            {isListening ? "Listening for your transaction..." : "Tap the microphone to speak"}
-          </p>
-          <p className="text-xs text-slate-500">
-            Try: &ldquo;Add 500 rupees credit to Ravi&rdquo; or &ldquo;How much does Ravi owe?&rdquo;
-          </p>
+      {!voice.speechSupported && (
+        <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
+          <span>
+            Browser Web Speech Recognition is unavailable here. Use Chrome/Edge
+            for live microphone capture, or use the Typed-Input Fallback below.
+          </span>
+        </div>
+      )}
+
+      {/* Primary Microphone Workspace */}
+      <Card className="p-6 sm:p-8 flex flex-col items-center text-center space-y-5 shadow-[var(--bk-shadow-md)]">
+        <div className="flex items-center gap-2">
+          <Badge
+            variant={
+              isListening
+                ? "danger"
+                : isPaused
+                  ? "warning"
+                  : interpreting
+                    ? "cyan"
+                    : "primary"
+            }
+          >
+            {voice.status === "requesting_permission"
+              ? "Requesting Mic Permission..."
+              : isListening
+                ? `Listening · ${formatDuration(voice.durationSeconds)}`
+                : isPaused
+                  ? `Paused · ${formatDuration(voice.durationSeconds)}`
+                  : interpreting
+                    ? "Interpreting..."
+                    : "Ready to Listen"}
+          </Badge>
         </div>
 
+        <p className="text-xs text-slate-500 max-w-md">
+          Say: &ldquo;Add 500 rupees credit to Ravi&rdquo;, &ldquo;Ravi paid 200
+          rupees&rdquo;, or &ldquo;How much does Ravi owe?&rdquo;
+        </p>
+
+        {/* Central Mic Button */}
         <motion.button
           type="button"
           whileTap={{ scale: 0.95 }}
-          onClick={() => setIsListening((prev) => !prev)}
-          aria-label={isListening ? "Stop recording" : "Start recording"}
+          onClick={isListening ? handleStopAndInterpret : voice.start}
+          disabled={interpreting}
+          aria-label={isListening ? "Stop and interpret" : "Start recording"}
           className={`flex h-28 w-28 items-center justify-center rounded-full shadow-lg transition-colors ${
             isListening
-              ? "bg-red-500 text-white shadow-red-500/30"
+              ? "bg-red-500 text-white shadow-red-500/30 hover:bg-red-600"
               : "bg-blue-600 text-white shadow-blue-600/30 hover:bg-blue-700"
           }`}
         >
-          {isListening ? <MicOff className="h-10 w-10" /> : <Mic className="h-10 w-10" />}
+          {isListening ? (
+            <Square className="h-9 w-9 fill-current" />
+          ) : (
+            <Mic className="h-10 w-10" />
+          )}
         </motion.button>
 
+        {/* Live Audio-Driven Waveform */}
         <div className="flex items-center gap-1.5 h-8" aria-hidden="true">
-          {[0.4, 0.85, 1, 0.6, 0.9, 0.5, 0.7].map((height, idx) => (
-            <motion.span
-              key={idx}
-              animate={isListening ? { scaleY: [0.3, height, 0.3] } : { scaleY: 0.25 }}
-              transition={{
-                repeat: isListening ? Infinity : 0,
-                duration: 0.75,
-                delay: idx * 0.08,
-              }}
-              className="w-1.5 h-7 rounded-full bg-cyan-500 origin-center"
-            />
-          ))}
+          {[0.45, 0.8, 1, 0.65, 0.9, 0.55, 0.75].map((weight, idx) => {
+            const dynamicScale = isListening
+              ? Math.max(0.25, Math.min(1.1, (0.35 + voice.audioLevel * 0.9) * weight))
+              : 0.22;
+            return (
+              <motion.span
+                key={idx}
+                animate={{ scaleY: dynamicScale }}
+                transition={{ duration: 0.1 }}
+                className="w-1.5 h-7 rounded-full bg-cyan-500 origin-center"
+              />
+            );
+          })}
         </div>
+
+        {/* Start / Pause / Resume / Retry Controls */}
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {isListening && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={voice.pause}
+              leftIcon={<Pause className="h-4 w-4" />}
+            >
+              Pause
+            </Button>
+          )}
+          {isPaused && (
+            <>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={voice.resume}
+                leftIcon={<Play className="h-4 w-4" />}
+              >
+                Resume
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  runInterpretation(
+                    voice.combinedTranscript,
+                    voice.confidence ?? undefined
+                  )
+                }
+              >
+                Interpret Transcript
+              </Button>
+            </>
+          )}
+          {(voice.combinedTranscript || voice.status === "error") && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setPreview(null);
+                setInterpreted(null);
+                setFlowError(null);
+                voice.retry();
+              }}
+              leftIcon={<RotateCcw className="h-4 w-4" />}
+            >
+              Retry
+            </Button>
+          )}
+        </div>
+
+        {/* Live Transcript Box */}
+        <div className="w-full rounded-2xl border border-slate-200 bg-slate-50 p-4 text-left space-y-1">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            Live Speech Transcript
+          </span>
+          <p className="text-sm text-slate-900 min-h-[24px]">
+            {voice.combinedTranscript || (
+              <span className="text-slate-400">
+                Your spoken words will appear here...
+              </span>
+            )}
+          </p>
+        </div>
+
+        <p className="text-[11px] text-slate-400">
+          Note: Browser speech recognition depends on your browser/OS and
+          typically requires an active internet connection.
+        </p>
       </Card>
 
+      {/* Error / Noise Recovery Alert */}
+      {(voice.errorMessage || flowError) && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-red-200 bg-red-50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-red-800"
+        >
+          <span>{voice.errorMessage || flowError}</span>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setFlowError(null);
+              voice.retry();
+            }}
+            leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
+          >
+            Try Again
+          </Button>
+        </div>
+      )}
+
+      {/* Server-Validated Transaction Confirmation Card */}
+      {preview && (
+        <Card className="border-blue-300 bg-blue-50/50 shadow-[var(--bk-shadow-md)]">
+          <CardContent className="p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="h-5 w-5 text-blue-600" />
+                <h2 className="text-base font-semibold text-slate-900">
+                  Confirm Transaction
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => speakText(preview.confirmation_prompt, activeLanguage)}
+                aria-label="Replay confirmation prompt"
+                className="rounded-lg border border-blue-200 bg-white p-2 text-blue-700 hover:bg-blue-50"
+              >
+                <Volume2 className="h-4 w-4" />
+              </button>
+            </div>
+
+            <p className="text-sm text-slate-700">{preview.confirmation_prompt}</p>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-xl bg-white p-3.5 border border-blue-100">
+              <div>
+                <p className="text-[11px] text-slate-500">Customer</p>
+                <p className="text-sm font-semibold text-slate-900">
+                  {preview.customer_name}
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] text-slate-500">Type</p>
+                <Badge
+                  variant={
+                    preview.transaction_type === "CREDIT" ? "primary" : "success"
+                  }
+                >
+                  {preview.transaction_type}
+                </Badge>
+              </div>
+              <div>
+                <p className="text-[11px] text-slate-500">Amount</p>
+                <p className="font-mono text-sm font-bold text-slate-900">
+                  ₹{preview.amount.toLocaleString("en-IN")}
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] text-slate-500">New Balance</p>
+                <p className="font-mono text-sm font-bold text-blue-700">
+                  ₹{preview.projected_balance.toLocaleString("en-IN")}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2.5">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setPreview(null);
+                  setInterpreted(null);
+                }}
+                disabled={confirming}
+                leftIcon={<X className="h-4 w-4" />}
+              >
+                Cancel
+              </Button>
+              <Button onClick={handleConfirmSave} loading={confirming}>
+                Confirm &amp; Save
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Clarification / Balance Inquiry Response */}
+      {interpreted && !preview && (
+        <Card className="border-cyan-200 bg-cyan-50/40">
+          <CardContent className="p-4 flex items-center justify-between gap-3">
+            <div className="space-y-1">
+              <Badge variant={interpreted.needs_clarification ? "warning" : "cyan"}>
+                {interpreted.intent}
+              </Badge>
+              <p className="text-sm font-medium text-slate-900">
+                {interpreted.spoken_response}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => speakText(interpreted.spoken_response, activeLanguage)}
+              aria-label="Replay spoken response"
+              className="rounded-lg border border-cyan-200 bg-white p-2 text-cyan-800 hover:bg-cyan-50"
+            >
+              <Volume2 className="h-4 w-4" />
+            </button>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Clearly Labelled Typed-Input Fallback */}
       <Card>
-        <CardContent className="p-5 space-y-2">
-          <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-            <MessageSquare className="h-4 w-4 text-blue-600" />
-            Transcript &amp; Confirmation
+        <CardContent className="p-5 space-y-2.5">
+          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            Typed-Input Fallback
+          </span>
+          <div className="flex gap-2">
+            <Input
+              placeholder='Type a command: "Add 500 rupees credit to Ravi"'
+              value={typedInput}
+              onChange={(e) => setTypedInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") runInterpretation(typedInput, 1.0);
+              }}
+            />
+            <Button
+              variant="outline"
+              loading={interpreting}
+              onClick={() => runInterpretation(typedInput, 1.0)}
+              leftIcon={<Send className="h-4 w-4" />}
+            >
+              Send
+            </Button>
           </div>
-          <p className="text-xs text-slate-500">
-            Speech interpretation and MongoDB transaction confirmation will connect here in the Voice Engine phase.
-          </p>
         </CardContent>
       </Card>
+
+      {/* Voice Conversation History */}
+      {history.length > 0 && (
+        <Card>
+          <CardContent className="p-5 space-y-3">
+            <h2 className="text-sm font-semibold text-slate-900">
+              Recent Voice Activity
+            </h2>
+            <div className="space-y-2">
+              {history.map((item) => (
+                <div
+                  key={item.id}
+                  className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                >
+                  <p className="text-slate-500">You: &ldquo;{item.userText}&rdquo;</p>
+                  <p className="font-medium text-slate-900">{item.replyText}</p>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Quick Shortcuts */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <Link href="/app/customers">
-          <Button variant="outline" className="w-full justify-start" leftIcon={<Users className="h-4 w-4 text-blue-600" />}>
+          <Button
+            variant="outline"
+            className="w-full justify-start"
+            leftIcon={<Users className="h-4 w-4 text-blue-600" />}
+          >
             Manage Customers
           </Button>
         </Link>
         <Link href="/app/ledger">
-          <Button variant="outline" className="w-full justify-start" leftIcon={<BookOpen className="h-4 w-4 text-cyan-600" />}>
+          <Button
+            variant="outline"
+            className="w-full justify-start"
+            leftIcon={<BookOpen className="h-4 w-4 text-cyan-600" />}
+          >
             View Ledger
           </Button>
         </Link>
         <Link href="/app/reports">
-          <Button variant="outline" className="w-full justify-start" leftIcon={<BarChart3 className="h-4 w-4 text-slate-700" />}>
+          <Button
+            variant="outline"
+            className="w-full justify-start"
+            leftIcon={<BarChart3 className="h-4 w-4 text-slate-700" />}
+          >
             Business Reports
           </Button>
         </Link>
