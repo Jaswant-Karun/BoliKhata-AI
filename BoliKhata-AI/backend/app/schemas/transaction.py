@@ -35,6 +35,11 @@ class TransactionConfirmRequest(BaseModel):
     idempotency_key: str = Field(..., min_length=4, max_length=120)
 
 
+class TransactionReversalRequest(BaseModel):
+    reason: str = Field(..., min_length=3, max_length=240)
+    idempotency_key: str = Field(..., min_length=4, max_length=120)
+
+
 class TransactionResponse(BaseModel):
     transaction_id: str
     merchant_id: str
@@ -43,6 +48,9 @@ class TransactionResponse(BaseModel):
     transaction_type: TransactionType
     amount: float
     description: str
+    is_reversal: bool = False
+    reverses_transaction_id: str | None = None
+    reversed_by_transaction_id: str | None = None
     transaction_date: datetime
     created_at: datetime
 

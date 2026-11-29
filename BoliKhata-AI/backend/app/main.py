@@ -6,7 +6,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.auth import router as auth_router
 from app.api.customers import router as customers_router
 from app.api.health import router as health_router
+from app.api.v1.router import api_v1_router
 from app.core.config import settings
+from app.core.exceptions import register_exception_handlers
+from app.core.logging import StructuredLoggingMiddleware
 from app.database.mongodb import (
     close_mongo_client,
     connect_with_retry,
@@ -29,10 +32,16 @@ def create_app() -> FastAPI:
     """Create and configure the FastAPI application instance."""
     app = FastAPI(
         title=settings.app_name,
-        version="0.3.0",
+        version="1.0.0",
         description="Voice-first financial management backend for Indian small merchants.",
+        docs_url="/docs",
+        redoc_url="/redoc",
+        openapi_url="/openapi.json",
         lifespan=lifespan,
     )
+
+    register_exception_handlers(app)
+    app.add_middleware(StructuredLoggingMiddleware)
 
     origins = [origin.strip() for origin in settings.cors_origins.split(",") if origin.strip()]
     app.add_middleware(
@@ -43,6 +52,10 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
+    # Versioned API (/api/v1/*)
+    app.include_router(api_v1_router)
+
+    # Compatibility aliases (/api/*)
     app.include_router(health_router, prefix="/api")
     app.include_router(auth_router, prefix="/api")
     app.include_router(customers_router, prefix="/api")

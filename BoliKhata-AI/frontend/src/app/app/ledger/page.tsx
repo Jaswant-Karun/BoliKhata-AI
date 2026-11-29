@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
+import Link from "next/link";
 import { BookOpen } from "lucide-react";
 import {
   PageHeader,
@@ -19,7 +20,14 @@ const COLUMNS: Column<Customer>[] = [
   {
     key: "name",
     header: "Customer",
-    render: (c) => <span className="font-semibold text-slate-900">{c.name}</span>,
+    render: (c) => (
+      <Link
+        href={`/app/customers/${c.customer_id}`}
+        className="font-semibold text-blue-700 hover:underline"
+      >
+        {c.name}
+      </Link>
+    ),
   },
   {
     key: "credit",

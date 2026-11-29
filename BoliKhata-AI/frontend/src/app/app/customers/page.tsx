@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Plus, Search, Users, Phone } from "lucide-react";
+import Link from "next/link";
+import { Plus, Search, Users, Phone, ArrowRight } from "lucide-react";
 import {
   PageHeader,
   Button,
@@ -19,6 +20,8 @@ import { useAsyncData } from "@/hooks/useAsyncData";
 import { createCustomer, fetchCustomers } from "@/services/api";
 import { Customer } from "@/types";
 
+type StatusFilter = "ALL" | "DUE" | "SETTLED";
+
 export default function AppCustomersPage() {
   const { showToast } = useToast();
   const loadFn = useCallback(() => fetchCustomers(), []);
@@ -31,6 +34,7 @@ export default function AppCustomersPage() {
   } = useAsyncData<Customer[]>(loadFn, []);
 
   const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [modalOpen, setModalOpen] = useState(false);
   const [newName, setNewName] = useState("");
   const [newPhone, setNewPhone] = useState("");
@@ -65,15 +69,22 @@ export default function AppCustomersPage() {
     }
   };
 
-  const filtered = customers.filter((c) =>
-    c.name.toLowerCase().includes(query.trim().toLowerCase())
-  );
+  const filtered = customers.filter((c) => {
+    const matchesSearch = c.name
+      .toLowerCase()
+      .includes(query.trim().toLowerCase());
+    const matchesStatus =
+      statusFilter === "ALL" ||
+      (statusFilter === "DUE" && c.outstanding_balance > 0) ||
+      (statusFilter === "SETTLED" && c.outstanding_balance === 0);
+    return matchesSearch && matchesStatus;
+  });
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Customers"
-        description="Manage your shop's customers and inspect their verified balances."
+        description="Manage your shop's customers and open any profile to record credit or repayments."
         badge={<Badge variant="primary">{customers.length} total</Badge>}
         actions={
           <Button
@@ -86,12 +97,28 @@ export default function AppCustomersPage() {
         }
       />
 
-      <Input
-        placeholder="Search customers by name..."
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        leftIcon={<Search className="h-4 w-4" />}
-      />
+      <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex-1">
+          <Input
+            placeholder="Search customers by name..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            leftIcon={<Search className="h-4 w-4" />}
+          />
+        </div>
+        <div className="flex items-center gap-1.5">
+          {(["ALL", "DUE", "SETTLED"] as StatusFilter[]).map((tab) => (
+            <Button
+              key={tab}
+              size="sm"
+              variant={statusFilter === tab ? "primary" : "outline"}
+              onClick={() => setStatusFilter(tab)}
+            >
+              {tab === "ALL" ? "All" : tab === "DUE" ? "Due" : "Settled"}
+            </Button>
+          ))}
+        </div>
+      </div>
 
       {loading && <LoadingState variant="skeleton" label="Loading customers..." />}
 
@@ -100,10 +127,10 @@ export default function AppCustomersPage() {
       {!loading && !error && filtered.length === 0 && (
         <EmptyState
           icon={<Users className="h-6 w-6" />}
-          title={query ? "No matching customers" : "No customers yet"}
+          title={query || statusFilter !== "ALL" ? "No matching customers" : "No customers yet"}
           description={
-            query
-              ? "Try a different search term or add a new customer."
+            query || statusFilter !== "ALL"
+              ? "Try a different search term or filter."
               : "Add your first customer or speak a credit transaction to begin."
           }
           action={
@@ -121,33 +148,40 @@ export default function AppCustomersPage() {
       {!loading && !error && filtered.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filtered.map((cust) => (
-            <Card key={cust.customer_id}>
-              <CardContent className="p-5 space-y-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h2 className="text-base font-semibold text-slate-900">
-                      {cust.name}
-                    </h2>
-                    {cust.phone && (
-                      <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
-                        <Phone className="h-3 w-3" />
-                        {cust.phone}
-                      </p>
-                    )}
+            <Link
+              key={cust.customer_id}
+              href={`/app/customers/${cust.customer_id}`}
+              className="group block rounded-2xl"
+            >
+              <Card className="h-full transition-shadow group-hover:shadow-[var(--bk-shadow-md)]">
+                <CardContent className="p-5 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h2 className="text-base font-semibold text-slate-900 group-hover:text-blue-700 transition-colors">
+                        {cust.name}
+                      </h2>
+                      {cust.phone && (
+                        <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
+                          <Phone className="h-3 w-3" />
+                          {cust.phone}
+                        </p>
+                      )}
+                    </div>
+                    <Badge variant={cust.outstanding_balance > 0 ? "primary" : "success"}>
+                      {cust.outstanding_balance > 0 ? "Due" : "Settled"}
+                    </Badge>
                   </div>
-                  <Badge variant={cust.outstanding_balance > 0 ? "primary" : "success"}>
-                    {cust.outstanding_balance > 0 ? "Due" : "Settled"}
-                  </Badge>
-                </div>
 
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-                  <span className="text-slate-500">Outstanding</span>
-                  <span className="font-mono text-base font-bold text-slate-900">
-                    ₹{cust.outstanding_balance.toLocaleString("en-IN")}
-                  </span>
-                </div>
-              </CardContent>
-            </Card>
+                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                    <span className="text-slate-500">Outstanding</span>
+                    <span className="font-mono text-base font-bold text-slate-900 inline-flex items-center gap-1.5">
+                      ₹{cust.outstanding_balance.toLocaleString("en-IN")}
+                      <ArrowRight className="h-3.5 w-3.5 text-slate-400 group-hover:text-blue-600 transition-colors" />
+                    </span>
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
           ))}
         </div>
       )}

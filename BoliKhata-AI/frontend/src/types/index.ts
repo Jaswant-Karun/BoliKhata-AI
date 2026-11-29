@@ -53,6 +53,9 @@ export interface Transaction {
   transaction_type: TransactionType;
   amount: number;
   description: string;
+  is_reversal?: boolean;
+  reverses_transaction_id?: string | null;
+  reversed_by_transaction_id?: string | null;
   transaction_date: string;
   created_at: string;
 }
