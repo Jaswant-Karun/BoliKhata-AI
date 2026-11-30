@@ -1057,28 +1057,54 @@ PAGES = [
 
 
 def draw_clickable_url_line(
-    c: canvas.Canvas, x: float, y: float, text: str, max_w: float
+    c: canvas.Canvas,
+    x: float,
+    y: float,
+    text: str,
+    max_w: float,
+    font_size: float = 9.5,
+    line_h: float = 13.0,
+    bullet_gap: float = 2.5,
 ) -> float:
     """Draw a bullet line and attach clickable PDF link annotations for any URLs."""
     urls = [u for u in (VERCEL_URL, GITHUB_URL, RENDER_READY_URL) if u in text]
-    lines = simpleSplit(text, "Helvetica", 9.5, max_w)
+    lines = simpleSplit(text, "Helvetica", font_size, max_w)
     c.setFillColor(BLUE)
-    c.circle(x - 8, y + 3, 2, stroke=0, fill=1)
+    c.circle(x - 8, y + font_size * 0.3, 1.8, stroke=0, fill=1)
 
     for line in lines:
         has_url = any(u in line for u in urls)
         c.setFillColor(BLUE if has_url else BODY)
-        c.setFont("Helvetica-Bold" if has_url else "Helvetica", 9.5)
+        c.setFont("Helvetica-Bold" if has_url else "Helvetica", font_size)
         c.drawString(x, y, line)
         if has_url:
             for u in urls:
                 if u in line:
                     prefix = line.split(u)[0]
-                    ux = x + c.stringWidth(prefix, "Helvetica-Bold", 9.5)
-                    uw = c.stringWidth(u, "Helvetica-Bold", 9.5)
-                    c.linkURL(u, (ux, y - 3, ux + uw, y + 11), relative=0)
-        y -= 13.5
-    return y - 3
+                    ux = x + c.stringWidth(prefix, "Helvetica-Bold", font_size)
+                    uw = c.stringWidth(u, "Helvetica-Bold", font_size)
+                    c.linkURL(u, (ux, y - 2, ux + uw, y + font_size + 1), relative=0)
+        y -= line_h
+    return y - bullet_gap
+
+
+def _measure_sections(
+    page: dict, page_w: float, font_size: float, line_h: float, bullet_gap: float, sec_gap: float
+) -> tuple[list[float], float, float]:
+    """Measure section card heights and takeaway height for a candidate font size."""
+    card_heights = []
+    for _, bullets in page["sections"]:
+        line_count = sum(
+            len(simpleSplit(b, "Helvetica", font_size, page_w - 118)) for b in bullets
+        )
+        ch = 24 + line_count * line_h + len(bullets) * bullet_gap + 6
+        card_heights.append(ch)
+    tk_lines = simpleSplit(
+        f"Key Takeaway: {page['takeaway']}", "Helvetica-Bold", min(9.5, font_size + 0.5), page_w - 108
+    )
+    tk_h = 14 + len(tk_lines) * (line_h + 0.5)
+    total_h = sum(card_heights) + sec_gap * len(card_heights) + tk_h
+    return card_heights, tk_h, total_h
 
 
 def build_pdf() -> None:
@@ -1093,7 +1119,7 @@ def build_pdf() -> None:
         c.setFillColor(colors.white)
         c.rect(0, 0, page_w, page_h, stroke=0, fill=1)
 
-        # Top brand accent strip (thinner)
+        # Top brand accent strip
         c.setFillColor(NAVY)
         c.rect(0, page_h - 10, page_w, 10, stroke=0, fill=1)
         c.setFillColor(BLUE)
@@ -1112,15 +1138,15 @@ def build_pdf() -> None:
         # Kicker & Title
         c.setFillColor(INDIGO)
         c.setFont("Helvetica-Bold", 9)
-        c.drawString(40, page_h - 52, page["kicker"])
+        c.drawString(40, page_h - 50, page["kicker"])
 
-        title_lines = simpleSplit(page["title"], "Helvetica-Bold", 17, page_w - 80)
-        y = page_h - 72
+        title_lines = simpleSplit(page["title"], "Helvetica-Bold", 16.5, page_w - 80)
+        y = page_h - 69
         c.setFillColor(NAVY)
-        c.setFont("Helvetica-Bold", 17)
+        c.setFont("Helvetica-Bold", 16.5)
         for tl in title_lines:
             c.drawString(40, y, tl)
-            y -= 20
+            y -= 19
 
         # Intro paragraph
         y -= 2
@@ -1129,55 +1155,68 @@ def build_pdf() -> None:
         c.setFont("Helvetica", 9.5)
         for il in intro_lines:
             c.drawString(40, y, il)
-            y -= 13
-        y -= 6
+            y -= 12.5
+        y -= 5
 
-        # Footer zone boundary
-        footer_top = 44
+        footer_top = 46
+        avail_h = y - footer_top
 
-        # Render content cards
-        for sec_title, bullets in page["sections"]:
-            line_count = sum(
-                len(simpleSplit(b, "Helvetica", 9.5, page_w - 118)) for b in bullets
-            )
-            card_h = 28 + line_count * 13.5 + len(bullets) * 3 + 8
-            card_bottom = y - card_h
+        # Pick largest font size that fits 100% of content without clipping
+        chosen = None
+        for fs in (10.2, 9.8, 9.4, 9.0, 8.6, 8.2, 7.8, 7.5, 7.2, 6.9):
+            lh = round(fs * 1.28, 2)
+            bg = 2.5 if fs >= 8.6 else 1.8
+            sg = 7.0 if fs >= 8.6 else 5.5
+            chs, tk_h, tot_h = _measure_sections(page, page_w, fs, lh, bg, sg)
+            if tot_h <= avail_h:
+                chosen = (fs, lh, bg, sg, chs, tk_h, tot_h)
+                break
+        if chosen is None:
+            fs, lh, bg, sg = 6.7, 8.6, 1.5, 5.0
+            chs, tk_h, tot_h = _measure_sections(page, page_w, fs, lh, bg, sg)
+        else:
+            fs, lh, bg, sg, chs, tk_h, tot_h = chosen
 
-            if card_bottom < footer_top:
-                card_bottom = footer_top
-                card_h = y - card_bottom
+        # Distribute any leftover space evenly across cards so page fills top-to-bottom
+        leftover = max(0.0, avail_h - tot_h)
+        extra_per_card = leftover / max(1, len(chs))
+
+        for (sec_title, bullets), ch in zip(page["sections"], chs):
+            card_h = ch + extra_per_card
+            card_bottom = max(footer_top + tk_h + 6, y - card_h)
+            card_h = y - card_bottom
 
             c.setFillColor(LIGHT_BG)
             c.setStrokeColor(BORDER)
             c.roundRect(40, card_bottom, page_w - 80, card_h, 8, stroke=1, fill=1)
 
             c.setFillColor(NAVY)
-            c.setFont("Helvetica-Bold", 10)
-            c.drawString(52, y - 18, sec_title)
+            c.setFont("Helvetica-Bold", min(10.5, fs + 0.8))
+            c.drawString(52, y - 16, sec_title)
 
-            by = y - 34
+            by = y - 30
             for b in bullets:
-                if by < card_bottom + 8:
-                    break
-                by = draw_clickable_url_line(c, 64, by, b, page_w - 118)
+                by = draw_clickable_url_line(
+                    c, 64, by, b, page_w - 118, font_size=fs, line_h=lh, bullet_gap=bg
+                )
 
-            y = card_bottom - 8
+            y = card_bottom - sg
 
-        # Key Takeaway banner — snug after last card
+        # Key Takeaway banner anchored cleanly just above footer
+        tk_font = min(9.5, fs + 0.5)
         takeaway_lines = simpleSplit(
-            f"Key Takeaway: {page['takeaway']}", "Helvetica-Bold", 9.5, page_w - 108
+            f"Key Takeaway: {page['takeaway']}", "Helvetica-Bold", tk_font, page_w - 108
         )
-        tk_h = 16 + len(takeaway_lines) * 13
-        tk_y = max(footer_top, y - tk_h)
+        tk_y = footer_top
         c.setFillColor(BLUE_BG)
         c.setStrokeColor(BLUE)
         c.roundRect(40, tk_y, page_w - 80, tk_h, 6, stroke=1, fill=1)
         c.setFillColor(NAVY)
-        c.setFont("Helvetica-Bold", 9.5)
-        ty = tk_y + tk_h - 14
+        c.setFont("Helvetica-Bold", tk_font)
+        ty = tk_y + tk_h - 12.5
         for tl in takeaway_lines:
             c.drawString(54, ty, tl)
-            ty -= 13
+            ty -= (lh + 0.5)
 
         # Footer with clickable links
         c.setStrokeColor(BORDER)
